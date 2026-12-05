@@ -1,5 +1,6 @@
 import pytest
 
+import sudoku.generator as generator
 import sudoku_logic
 
 
@@ -24,52 +25,17 @@ def assert_valid_solution(board):
             assert box == expected
 
 
-def count_solutions(board, limit=2):
-    working_board = sudoku_logic.deep_copy(board)
-
-    def solve():
-        empty_positions = [
-            (row, column)
-            for row in range(sudoku_logic.SIZE)
-            for column in range(sudoku_logic.SIZE)
-            if working_board[row][column] == sudoku_logic.EMPTY
-        ]
-        if not empty_positions:
-            return 1
-
-        row, column = min(
-            empty_positions,
-            key=lambda position: sum(
-                sudoku_logic.is_safe(
-                    working_board,
-                    position[0],
-                    position[1],
-                    candidate,
-                )
-                for candidate in range(1, sudoku_logic.SIZE + 1)
-            ),
-        )
-        candidates = [
-            candidate
-            for candidate in range(1, sudoku_logic.SIZE + 1)
-            if sudoku_logic.is_safe(
-                working_board,
-                row,
-                column,
-                candidate,
-            )
-        ]
-
-        solution_count = 0
-        for candidate in candidates:
-            working_board[row][column] = candidate
-            solution_count += solve()
-            working_board[row][column] = sudoku_logic.EMPTY
-            if solution_count >= limit:
-                break
-        return solution_count
-
-    return solve()
+UNIQUE_PUZZLE = [
+    [5, 3, 0, 0, 7, 0, 0, 0, 0],
+    [6, 0, 0, 1, 9, 5, 0, 0, 0],
+    [0, 9, 8, 0, 0, 0, 0, 6, 0],
+    [8, 0, 0, 0, 6, 0, 0, 0, 3],
+    [4, 0, 0, 8, 0, 3, 0, 0, 1],
+    [7, 0, 0, 0, 2, 0, 0, 0, 6],
+    [0, 6, 0, 0, 0, 0, 2, 8, 0],
+    [0, 0, 0, 4, 1, 9, 0, 0, 5],
+    [0, 0, 0, 0, 8, 0, 0, 7, 9],
+]
 
 
 def test_create_empty_board():
@@ -128,7 +94,7 @@ def test_remove_cells_removes_requested_number_of_clues():
     assert remaining_clues == 35
 
 
-@pytest.mark.parametrize("clues", [81, 35, 0])
+@pytest.mark.parametrize("clues", [81, 35])
 def test_generate_puzzle_shapes_solution_and_requested_clues(clues):
     puzzle, solution = sudoku_logic.generate_puzzle(clues)
 
@@ -147,27 +113,53 @@ def test_generate_puzzle_shapes_solution_and_requested_clues(clues):
     )
 
 
-@pytest.mark.parametrize("clues", [82])
-def test_generate_puzzle_clues_outside_board_range(clues):
-    puzzle, solution = sudoku_logic.generate_puzzle(clues)
-
-    assert len(puzzle) == 9
-    assert_valid_solution(solution)
-    if clues > 81:
-        assert puzzle == solution
-    else:
-        assert sum(
-            value != sudoku_logic.EMPTY
-            for row in puzzle
-            for value in row
-        ) == 81
+@pytest.mark.parametrize("clues", [0, 16, 82])
+def test_generate_puzzle_rejects_impossible_clue_counts(clues):
+    with pytest.raises(ValueError):
+        sudoku_logic.generate_puzzle(clues)
 
 
-@pytest.mark.xfail(
-    reason="Legacy generator does not verify unique-solution preservation",
-    strict=False,
-)
+def test_count_solutions_returns_one_for_unique_puzzle():
+    assert sudoku_logic.count_solutions(UNIQUE_PUZZLE) == 1
+
+
+def test_count_solutions_stops_at_two_for_multiple_solutions():
+    board = sudoku_logic.create_empty_board()
+
+    assert sudoku_logic.count_solutions(board, limit=2) == 2
+
+
+def test_count_solutions_returns_zero_for_unsolvable_puzzle():
+    board = sudoku_logic.deep_copy(UNIQUE_PUZZLE)
+    board[0][1] = 5
+
+    assert sudoku_logic.count_solutions(board) == 0
+
+
+def test_count_solutions_does_not_mutate_original_board():
+    board = sudoku_logic.deep_copy(UNIQUE_PUZZLE)
+    original = sudoku_logic.deep_copy(board)
+
+    sudoku_logic.count_solutions(board)
+
+    assert board == original
+
+
 def test_default_generated_puzzle_has_one_solution():
     puzzle, _ = sudoku_logic.generate_puzzle()
 
-    assert count_solutions(puzzle) == 1
+    assert sudoku_logic.count_solutions(puzzle) == 1
+
+
+def test_multiple_generated_puzzles_have_unique_solutions():
+    for _ in range(3):
+        puzzle, _ = sudoku_logic.generate_puzzle()
+
+        assert sudoku_logic.count_solutions(puzzle) == 1
+
+
+def test_generate_puzzle_raises_after_bounded_generation_failures(monkeypatch):
+    monkeypatch.setattr(generator, "fill_board", lambda board: False)
+
+    with pytest.raises(RuntimeError, match="after 5 attempts"):
+        generator.generate_puzzle()

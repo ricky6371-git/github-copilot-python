@@ -27,7 +27,7 @@ def test_new_route_uses_default_clues_and_stores_game(client):
     assert app_module.CURRENT["solution"] is not None
 
 
-@pytest.mark.parametrize("clues", ["81", "35", "0"])
+@pytest.mark.parametrize("clues", ["81", "35"])
 def test_new_route_accepts_existing_clue_values(client, clues):
     response = client.get("/new", query_string={"clues": clues})
 
@@ -38,6 +38,11 @@ def test_new_route_accepts_existing_clue_values(client, clues):
         for row in puzzle
         for value in row
     ) == int(clues)
+
+
+def test_new_route_rejects_impossible_clue_count(client):
+    with pytest.raises(ValueError):
+        client.get("/new", query_string={"clues": "0"})
 
 
 def test_new_route_rejects_non_integer_clues(client):

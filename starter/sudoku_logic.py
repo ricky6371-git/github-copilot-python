@@ -8,13 +8,14 @@ from sudoku.board import (
     deep_copy,
 )
 from sudoku.generator import generate_puzzle, remove_cells
-from sudoku.solver import fill_board
+from sudoku.solver import count_solutions, fill_board
 from sudoku.validator import is_safe
 
 __all__ = [
     "Board",
     "EMPTY",
     "SIZE",
+    "count_solutions",
     "create_empty_board",
     "deep_copy",
     "fill_board",
