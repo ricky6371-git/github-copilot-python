@@ -42,6 +42,16 @@ python app.py
 
 7. Open http://127.0.0.1:5000 in your browser.
 
+## Testing
+
+Run the baseline Pytest suite from the `starter` directory:
+
+```powershell
+.venv\Scripts\pytest.exe -v --cov=. --cov-report=term-missing
+```
+
+The test suite covers the existing Sudoku board functions and Flask routes. It does not modify or refactor the application.
+
 ## Project Instructions
 
 Use GitHub Copilot to refactor the code for this game to add more advanced features. The goal is to create a more modern and maintainable codebase and add additional functionality to the final product. You can use any combination of code completion and chat features, like Ask, Edit, or Agent modes.
