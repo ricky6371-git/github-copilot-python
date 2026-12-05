@@ -1,6 +1,8 @@
 // Client-side rendering and interaction for the Flask-backed Sudoku
 const SIZE = 9;
 let puzzle = [];
+let activeDifficulty = 'medium';
+let generationInProgress = false;
 
 function createBoardElement() {
   const boardDiv = document.getElementById('sudoku-board');
@@ -13,6 +15,7 @@ function createBoardElement() {
       input.type = 'text';
       input.maxLength = 1;
       input.className = 'sudoku-cell';
+      input.disabled = false;
       input.dataset.row = i;
       input.dataset.col = j;
       input.addEventListener('input', (e) => {
@@ -38,20 +41,60 @@ function renderPuzzle(puz) {
       if (val !== 0) {
         inp.value = val;
         inp.disabled = true;
-        inp.className += ' prefilled';
+        inp.className = 'sudoku-cell prefilled';
       } else {
         inp.value = '';
         inp.disabled = false;
+        inp.className = 'sudoku-cell';
       }
     }
   }
 }
 
 async function newGame() {
-  const res = await fetch('/new');
-  const data = await res.json();
-  renderPuzzle(data.puzzle);
-  document.getElementById('message').innerText = '';
+  if (generationInProgress) return;
+
+  const difficultySelect = document.getElementById('difficulty');
+  const newGameButton = document.getElementById('new-game');
+  const checkButton = document.getElementById('check-solution');
+  const message = document.getElementById('message');
+  const currentDifficulty = document.getElementById('current-difficulty');
+  const requestedDifficulty = difficultySelect.value;
+  const requestedLabel =
+    difficultySelect.options[difficultySelect.selectedIndex].text;
+  generationInProgress = true;
+  difficultySelect.disabled = true;
+  newGameButton.disabled = true;
+  checkButton.disabled = true;
+  currentDifficulty.innerText = requestedLabel;
+  message.innerText = `Generating ${requestedDifficulty} puzzle...`;
+
+  try {
+    const res = await fetch(
+      `/new?difficulty=${encodeURIComponent(requestedDifficulty)}`
+    );
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Could not generate a new puzzle.');
+    }
+
+    renderPuzzle(data.puzzle);
+    activeDifficulty = requestedDifficulty;
+    message.innerText = '';
+  } catch (error) {
+    difficultySelect.value = activeDifficulty;
+    currentDifficulty.innerText =
+      difficultySelect.options[difficultySelect.selectedIndex].text;
+    message.style.color = '#d32f2f';
+    message.innerText = error instanceof Error
+      ? error.message
+      : 'Could not generate a new puzzle.';
+  } finally {
+    generationInProgress = false;
+    difficultySelect.disabled = false;
+    newGameButton.disabled = false;
+    checkButton.disabled = false;
+  }
 }
 
 async function checkSolution() {
@@ -99,7 +142,7 @@ async function checkSolution() {
 // Wire buttons
 window.addEventListener('load', () => {
   document.getElementById('new-game').addEventListener('click', newGame);
+  document.getElementById('difficulty').addEventListener('change', newGame);
   document.getElementById('check-solution').addEventListener('click', checkSolution);
-  // initialize
   newGame();
 });

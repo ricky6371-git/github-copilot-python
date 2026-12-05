@@ -11,6 +11,7 @@ app = Flask(__name__)
 CURRENT: GameState = {
     "puzzle": None,
     "solution": None,
+    "difficulty": None,
 }
 
 register_game_routes(app, CURRENT)

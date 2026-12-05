@@ -16,9 +16,11 @@ def flask_app():
     app_module.app.config.update(TESTING=True)
     app_module.CURRENT["puzzle"] = None
     app_module.CURRENT["solution"] = None
+    app_module.CURRENT["difficulty"] = None
     yield app_module.app
     app_module.CURRENT["puzzle"] = None
     app_module.CURRENT["solution"] = None
+    app_module.CURRENT["difficulty"] = None
 
 
 @pytest.fixture

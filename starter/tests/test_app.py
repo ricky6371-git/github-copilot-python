@@ -1,6 +1,8 @@
 import pytest
 
 import app as app_module
+import routes.game as game_routes
+from sudoku.solver import count_solutions
 
 
 def test_index_route_renders_game_page(client):
@@ -9,6 +11,8 @@ def test_index_route_renders_game_page(client):
     assert response.status_code == 200
     assert response.content_type.startswith("text/html")
     assert b"Sudoku Game" in response.data
+    assert b'id="difficulty"' in response.data
+    assert b'value="medium" selected' in response.data
 
 
 def test_new_route_uses_default_clues_and_stores_game(client):
@@ -40,6 +44,36 @@ def test_new_route_accepts_existing_clue_values(client, clues):
     ) == int(clues)
 
 
+@pytest.mark.parametrize(
+    ("difficulty", "clues"),
+    [("easy", 45), ("medium", 35), ("hard", 28)],
+)
+def test_new_route_generates_selected_difficulty(client, difficulty, clues):
+    response = client.get("/new", query_string={"difficulty": difficulty})
+
+    assert response.status_code == 200
+    puzzle = response.get_json()["puzzle"]
+    assert sum(value != 0 for row in puzzle for value in row) == clues
+    assert count_solutions(puzzle) == 1
+    assert app_module.CURRENT["difficulty"] == difficulty
+
+
+def test_new_route_rejects_unknown_difficulty(client):
+    response = client.get("/new", query_string={"difficulty": "expert"})
+
+    assert response.status_code == 400
+    assert response.get_json()["error"]
+
+
+def test_new_route_rejects_conflicting_difficulty_and_clues(client):
+    response = client.get(
+        "/new",
+        query_string={"difficulty": "easy", "clues": "35"},
+    )
+
+    assert response.status_code == 400
+
+
 def test_new_route_rejects_impossible_clue_count(client):
     with pytest.raises(ValueError):
         client.get("/new", query_string={"clues": "0"})
@@ -48,6 +82,29 @@ def test_new_route_rejects_impossible_clue_count(client):
 def test_new_route_rejects_non_integer_clues(client):
     with pytest.raises(ValueError):
         client.get("/new", query_string={"clues": "invalid"})
+
+
+def test_new_route_reports_generation_failure_without_fallback(
+    client,
+    monkeypatch,
+):
+    requested = []
+
+    def fail_generation(difficulty):
+        requested.append(difficulty)
+        raise RuntimeError("bounded generation attempts exhausted")
+
+    monkeypatch.setattr(
+        game_routes,
+        "generate_puzzle_for_difficulty",
+        fail_generation,
+    )
+
+    response = client.get("/new", query_string={"difficulty": "hard"})
+
+    assert response.status_code == 503
+    assert requested == ["hard"]
+    assert app_module.CURRENT["puzzle"] is None
 
 
 def test_check_route_requires_active_game(client):

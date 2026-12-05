@@ -2,6 +2,7 @@ import pytest
 
 import sudoku.generator as generator
 import sudoku_logic
+from sudoku.generator import DIFFICULTY_CLUES, generate_puzzle_for_difficulty
 
 
 def assert_valid_solution(board):
@@ -111,6 +112,30 @@ def test_generate_puzzle_shapes_solution_and_requested_clues(clues):
         for row in range(9)
         for column in range(9)
     )
+
+
+@pytest.mark.parametrize(
+    ("difficulty", "clues"),
+    [("easy", 45), ("medium", 35), ("hard", 28)],
+)
+def test_generate_puzzle_for_difficulty(difficulty, clues):
+    puzzle, solution = generate_puzzle_for_difficulty(difficulty)
+
+    assert sum(value != 0 for row in puzzle for value in row) == clues
+    assert DIFFICULTY_CLUES[difficulty] == clues
+    assert_valid_solution(solution)
+    assert sudoku_logic.count_solutions(puzzle) == 1
+
+
+def test_generate_puzzle_for_difficulty_is_case_insensitive():
+    puzzle, _ = generate_puzzle_for_difficulty("HARD")
+
+    assert sum(value != 0 for row in puzzle for value in row) == 28
+
+
+def test_generate_puzzle_for_difficulty_rejects_unknown_value():
+    with pytest.raises(ValueError, match="unknown difficulty"):
+        generate_puzzle_for_difficulty("expert")
 
 
 @pytest.mark.parametrize("clues", [0, 16, 82])

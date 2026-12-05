@@ -7,6 +7,11 @@ from sudoku.solver import count_solutions, fill_board
 
 MINIMUM_UNIQUE_CLUES = 17
 MAX_GENERATION_ATTEMPTS = 5
+DIFFICULTY_CLUES = {
+    "easy": 45,
+    "medium": 35,
+    "hard": 28,
+}
 
 
 def remove_cells(board: Board, clues: int) -> None:
@@ -89,3 +94,21 @@ def generate_puzzle(clues: int = 35) -> tuple[Board, Board]:
         f"could not generate a uniquely solvable puzzle with {clues} clues "
         f"after {MAX_GENERATION_ATTEMPTS} attempts"
     )
+
+
+def generate_puzzle_for_difficulty(
+    difficulty: str,
+) -> tuple[Board, Board]:
+    """Generate a uniquely solvable puzzle for a named difficulty."""
+    if not isinstance(difficulty, str):
+        raise ValueError("difficulty must be a string")
+    normalized_difficulty = difficulty.strip().lower()
+    try:
+        clues = DIFFICULTY_CLUES[normalized_difficulty]
+    except KeyError:
+        choices = ", ".join(DIFFICULTY_CLUES)
+        raise ValueError(
+            f"unknown difficulty {difficulty!r}; choose from {choices}"
+        ) from None
+
+    return generate_puzzle(clues)
