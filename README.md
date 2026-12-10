@@ -1,88 +1,226 @@
-# Refactor a Sudoku Game written in Python Flask
+# Sudoku Game
 
-Use this simple Sudoku game as a starting point to practice your skills with GitHub Copilot. The goal is to refactor the code to use modern technologies, while also adding new features and improving the overall user experience.
+## 1. Project Title
 
-## Getting Started
+Sudoku Game
 
-Follow these instructions to get a copy of the project up and running on your local machine.
+## 2. Project Overview
 
-### Dependencies
+A modular Flask Sudoku application. It generates uniquely solvable 9×9 puzzles, provides three clue-count levels, validates moves, and includes hints, a timer, a browser-local leaderboard, persistent themes, and responsive layouts.
 
+## 3. Application Screenshots
+
+Screenshots are genuine project captures stored in [`Screenshots/`](Screenshots/).
+
+![Sudoku game in dark mode](Screenshots/dark_mode.png)
+
+![Alternating 3×3 subgrid backgrounds](Screenshots/alternating_subgrids.png)
+
+![Completed game and leaderboard](Screenshots/leaderboard_completion.png)
+
+## 4. Features
+
+- Randomized backtracking generation with exactly one solution per puzzle.
+- Easy, Medium, and Hard puzzles with exact clue counts.
+- Read-only original clues and hinted cells.
+- Real-time row, column, and 3×3 conflict feedback; Check Solution marks incorrect entered values.
+- Automatic completion detection, congratulations, and a timestamp-based timer.
+- One-cell hints, with the answer kept server-side except for the returned hint.
+- Top 10 leaderboard stored in browser `localStorage`.
+- Light/dark themes, keyboard-accessible controls, and responsive layouts.
+
+## 5. Technology Stack
+
+- Python 3.11+, Flask, Pytest, and pytest-cov.
+- HTML, CSS, and vanilla JavaScript; Node.js built-in test runner.
+- `uv` for Python virtual environment and dependency management.
+- Browser `localStorage` for leaderboard and theme preferences.
+
+The Python dependencies are listed in [`starter/requirements.txt`](starter/requirements.txt). The repository has no `pyproject.toml`, `uv.lock`, or `package.json`; install Python packages from `requirements.txt`, and no npm installation is required.
+
+## 6. Project Architecture
+
+- [`starter/app.py`](starter/app.py) creates the Flask app, configures its signing key, and registers the game routes.
+- [`starter/routes/game.py`](starter/routes/game.py) implements `/`, `/new`, `/validate`, `/hint`, and `/check`. It validates API inputs and returns only the puzzle or a single hint, never the full solution.
+- [`starter/services/game_state.py`](starter/services/game_state.py) stores each active game by an opaque browser-session identifier.
+- [`starter/sudoku/board.py`](starter/sudoku/board.py), [`starter/sudoku/generator.py`](starter/sudoku/generator.py), [`starter/sudoku/solver.py`](starter/sudoku/solver.py), and [`starter/sudoku/validator.py`](starter/sudoku/validator.py) separate board helpers, generation, solution counting, and validation.
+- [`starter/sudoku_logic.py`](starter/sudoku_logic.py) is a compatibility facade for the Sudoku API.
+- [`starter/static/main.js`](starter/static/main.js) coordinates the board and game requests. The timer, leaderboard, theme controller, and styles live in separate files under [`starter/static/`](starter/static/).
+- [`starter/templates/index.html`](starter/templates/index.html) defines the accessible page structure.
+- [`starter/tests/`](starter/tests/) contains the Pytest route/logic suites and JavaScript unit tests.
+
+### Game-state isolation
+
+Flask’s signed session cookie holds a random opaque identifier; the puzzle, solution, difficulty, and hint state remain in server memory. A `GameStateStore` keeps sessions separate and expires inactive entries after 24 hours. `FLASK_SECRET_KEY` can provide a stable signing key; otherwise, a random key is generated at startup.
+
+## 7. Repository Directory Structure
+
+```text
+.
+├── .github/
+│   └── copilot-instructions.md
+├── Screenshots/
+├── starter/
+│   ├── app.py
+│   ├── requirements.txt
+│   ├── routes/
+│   │   └── game.py
+│   ├── services/
+│   │   └── game_state.py
+│   ├── static/
+│   │   ├── leaderboard.js
+│   │   ├── main.js
+│   │   ├── styles.css
+│   │   ├── theme.js
+│   │   └── timer.js
+│   ├── sudoku/
+│   │   ├── board.py
+│   │   ├── generator.py
+│   │   ├── solver.py
+│   │   └── validator.py
+│   ├── templates/
+│   │   └── index.html
+│   ├── tests/
+│   │   ├── conftest.py
+│   │   ├── test_app.py
+│   │   ├── test_sudoku_logic.py
+│   │   ├── test_leaderboard.js
+│   │   ├── test_theme.js
+│   │   └── test_timer.js
+│   └── sudoku_logic.py
+├── CODEOWNERS
+├── LICENSE.txt
+└── README.md
 ```
-- Modern web browser (Chrome, Firefox, Edge, etc.)
-- Python 3
-```
 
-### Installation
+## 8. Installation and Environment Setup
 
-1. Fork this repository to your GitHub account. (You can use the "Fork" button on the top right corner of the repository page.)
-
-2. Clone your forked repository to your local machine.
-
-3. Open a terminal window and navigate to the "github-copilot-python/starter" directory.
-
-4. Create a Python virtual environment and activate it (optional but highly recommended).
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-5. Install required Python packages.
-
-```bash
-pip install -r requirements.txt
-```
-
-6. Run the Flask app.
-
-```bash
-python app.py
-```
-
-7. Open http://127.0.0.1:5000 in your browser.
-
-## Testing
-
-Run the baseline Pytest suite from the `starter` directory:
+In Windows PowerShell, install `uv` if needed (for example, with `winget install --id astral-sh.uv -e`), then run these commands from the repository’s `starter` directory:
 
 ```powershell
-.venv\Scripts\pytest.exe -v --cov=. --cov-report=term-missing
+Set-Location C:\path\to\github-copilot-python\starter
+uv venv --python 3.11 .venv
+uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+```
+
+Activation is not required. To use a persistent Flask session-signing key, set it in the current PowerShell session before starting the app:
+
+```powershell
+$env:FLASK_SECRET_KEY = "<your-private-random-value>"
+```
+
+## 9. Running the Application
+
+From `starter`:
+
+```powershell
+.venv\Scripts\python.exe app.py
+```
+
+Open <http://127.0.0.1:5000>. This runs Flask’s built-in development server.
+
+## 10. Running Python Unit Tests
+
+Run from `starter`:
+
+```powershell
+.venv\Scripts\pytest.exe -v
+```
+
+The tests cover board validation, generation and uniqueness, difficulty counts, hints, route behavior, and session isolation.
+
+## 11. Running JavaScript Unit Tests
+
+Run from `starter` with Node.js installed:
+
+```powershell
 node --test tests\test_timer.js
 node --test tests\test_leaderboard.js
 node --test tests\test_theme.js
-node --test tests\test_theme.js
 ```
 
-The test suite covers the existing Sudoku board functions and Flask routes. It does not modify or refactor the application.
+These use Node’s built-in test runner; there are no JavaScript package dependencies.
 
-### Manual leaderboard smoke test
+## 12. Code Coverage
 
-1. Run the Flask app, solve a puzzle (or use Hint until complete), enter a name, and save the score. Confirm the new row shows time, difficulty and hints.
-2. Refresh the page and start a New Game or change difficulty. Confirm the leaderboard remains unchanged.
-3. Try a whitespace-only name and a 31-character name; neither should be accepted. Try a name such as `<img src=x onerror=alert(1)>`; it should appear as text without creating an image.
-4. In browser developer tools, set `localStorage.sudoku_leaderboard` to malformed JSON and reload. The game should remain usable and show a leaderboard warning instead of crashing.
+Generate the terminal coverage report from `starter`:
 
-### Manual theme and responsive layout checks
+```powershell
+.venv\Scripts\pytest.exe -v --cov=. --cov-report=term-missing
+```
 
-1. Switch Light/Dark mode while a game is in progress. Confirm the board, clue/hint/error states, controls and leaderboard update without changing entries, timer, hints, difficulty or completion state.
-2. Refresh after selecting a theme and confirm it is restored. Clear `localStorage.sudoku_theme` and reload with each OS color preference; the application should follow the system setting.
-3. Check layout widths of 320, 375, 768, 1024 and 1440 pixels. Confirm the board remains square, the page has no horizontal scrolling, buttons remain usable and the leaderboard can scroll within its own table region when necessary.
-4. Use only the keyboard to reach the theme toggle and board cells. Confirm the toggle announces its action/pressed state and focus remains visible.
+## 13. Sudoku Generation and Unique Solution Algorithm
 
-## Project Instructions
+The generator first fills a 9×9 board with randomized backtracking and saves a copy as the solution. It shuffles the cell positions and removes clues one at a time. After each removal, `count_solutions` searches for completions using backtracking and a minimum-remaining-values cell choice. The counter stops at its limit of two: retain a removal only when the count is exactly one; otherwise restore the clue. The solver works on a copy, so counting does not mutate the caller’s board.
 
-Use GitHub Copilot to refactor the code for this game to add more advanced features. The goal is to create a more modern and maintainable codebase and add additional functionality to the final product. You can use any combination of code completion and chat features, like Ask, Edit, or Agent modes.
+Generation is bounded to five attempts. If the requested clue count cannot be reached while preserving uniqueness, generation raises an error and the route reports failure rather than returning an invalid or silently downgraded puzzle.
 
-- Errors should be handled gracefully with appropriate messages to the user.
-- Implement a Sudoku board generator that creates a valid Sudoku puzzle with a unique solution.
-- Add a timer to track how long it takes to solve the puzzle.
-- Implement a solution checker that verifies if the user's solution is correct using event delegation.
-- Choose Easy, Medium, or Hard puzzles with 45, 35, or 28 prefilled cells.
-- Add a hint feature that provides clues for the user that are noted with unique colors.
-- Add a check puzzle button that checks the current state of the board against the solution.
-- User should get immediate feedback on their input, such as highlighting invalid entries.
-- Top 10 scores should be saved in local storage and displayed on the page with the user's name, time taken, hints used, and difficulty level.
-- The game should be responsive and work well on both desktop and mobile devices.
-- UI colors should be visually appealing and accessible.
-- Completed and correct puzzles should display a congratulatory message with the time taken and hints used and ask for the user's name for Top 10 times.
+## 14. Difficulty Levels
+
+The centralized difficulty configuration specifies the number of prefilled cells:
+
+| Difficulty | Prefilled cells |
+|---|---:|
+| Easy | 45 |
+| Medium | 35 |
+| Hard | 28 |
+
+These are clue-count settings, not a separately certified human-solving difficulty rating.
+
+## 15. Hint and Check Solution Functionality
+
+`POST /hint` validates the submitted board and its original clues, then returns one empty editable cell and its correct value. The server records hinted cells and the hint count; hinted values cannot subsequently be changed. The complete solution is not sent to the browser.
+
+`POST /check` returns coordinates for incorrect, filled editable cells. Empty cells are not classified as incorrect. The separate `/validate` endpoint reports row/column/subgrid conflicts and only reports completion when the full submitted board is the stored solution. The frontend disables original clues and hints and gives accessible conflict feedback.
+
+## 16. Timer and Completion Tracking
+
+The timer starts after a puzzle loads, resets after a successful new-game or difficulty request, and stops on a correct completion (including completion by hint). It calculates elapsed time from timestamps rather than accumulating interval ticks. The final completion time is stored as integer seconds and recorded once.
+
+## 17. Top 10 localStorage Leaderboard
+
+Leaderboard records use the `sudoku_leaderboard` localStorage key and include player name, elapsed seconds, difficulty, hints used, and completion timestamp. Records sort by time, then fewer hints, and are limited to ten. Names are trimmed, required, limited to 30 characters, and rendered as text rather than HTML. Storage errors and malformed data are handled without breaking the game.
+
+The leaderboard is local to the browser profile; it is not shared between users or devices.
+
+## 18. Dark Mode and Responsive Design
+
+The header toggle switches themes immediately. The selected theme is stored under `sudoku_theme`; if no valid preference exists, the operating-system color preference is used. Theme initialization runs before the stylesheet to minimize flashing.
+
+CSS custom properties control light and dark colors, including alternating 3×3 subgrid backgrounds. The board remains square, and the layout adapts to mobile, tablet, and desktop widths without horizontal page overflow.
+
+## 19. GitHub Copilot Development Workflow
+
+Git history records incremental work: establishing the baseline tests, modularizing the legacy Flask app, adding unique-solution generation and difficulty levels, then hints, timer, leaderboard, responsive UI, themes, and a final integration audit. The genuine development captures are in [`Screenshots/`](Screenshots/), including [`copilot_refactoring.png`](Screenshots/copilot_refactoring.png), [`copilot_testing_framework.png`](Screenshots/copilot_testing_framework.png), and [`unique_solution_tests.png`](Screenshots/unique_solution_tests.png).
+
+## 20. Critical Evaluation of Copilot Suggestions
+
+Generated suggestions were checked against the puzzle’s actual invariants and test behavior. A concrete test-design correction is present in `test_validate_route_does_not_accept_incorrect_completed_board`: the test copies the completed solution, but selects the cell to corrupt by checking that the corresponding cell in the **original puzzle** is empty (`puzzle[row][column] == 0`). Selecting a coordinate only from the completed solution could target a randomized prefilled clue, causing the test to exercise clue protection instead of incorrect-completion handling.
+
+This correction is visible in the test history for the hint/check milestone (`763b519`). The screenshots document the development workflow, but do not clearly capture this specific evaluation; add a genuine Copilot conversation capture if the submission requires screenshot evidence for this review.
+
+## 21. Testing Results
+
+Latest verified automated results on Python 3.11.5 and Node.js 22.18.0:
+
+- Pytest: **84 passed**.
+- Python statement coverage: **97% overall**.
+- JavaScript: **24 tests passed** across timer, leaderboard, and theme suites.
+- JavaScript syntax checks passed for all four frontend modules.
+- A separate randomized generation check verified 10 puzzles per difficulty (30 total) with exact clue counts and one solution each.
+
+Existing evidence captures include [`initial_tests.png`](Screenshots/initial_tests.png), [`difficulty_tests.png`](Screenshots/difficulty_tests.png), [`hint_check_tests.png`](Screenshots/hint_check_tests.png), [`timer_tests.png`](Screenshots/timer_tests.png), [`leaderboard_tests.png`](Screenshots/leaderboard_tests.png), [`dark_mode_tests.png`](Screenshots/dark_mode_tests.png), and [`ui_regression_tests.png`](Screenshots/ui_regression_tests.png). These screenshots are historical captures; the current automated results above are from the latest test run.
+
+## 22. Udacity Rubric Compliance
+
+The current implementation and automated tests cover modular Flask structure, valid uniquely solvable puzzles, three difficulty clue counts, clue and hint locking, real-time validation, hints, checking, completion, timer, localStorage leaderboard, themes, responsive layout, and accessibility labels.
+
+The repository includes baseline, refactoring, uniqueness, difficulty, hint/check, timer, leaderboard, subgrid, and theme evidence. **A clear screenshot of critically evaluating or correcting a Copilot suggestion is still missing**, so the evidence set may need that genuine capture before resubmission.
+
+## 23. Known Limitations
+
+- Game state is in-process memory: it expires after 24 hours, is lost on restart, and is not shared across multiple worker processes. Multi-worker deployment requires a shared server-side store.
+- Without `FLASK_SECRET_KEY`, the signing key changes at process startup, invalidating prior session cookies.
+- Leaderboard and theme preferences are browser-local and can be cleared by the user or browser.
+- JavaScript unit tests cover the timer, leaderboard, and theme modules. Main game-flow integration is verified through the Flask suite and browser checks, not a dedicated automated DOM test suite.
+- Difficulty is defined by clue count; no human difficulty-rating solver is implemented.
