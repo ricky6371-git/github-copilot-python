@@ -48,6 +48,7 @@ Run the baseline Pytest suite from the `starter` directory:
 
 ```powershell
 .venv\Scripts\pytest.exe -v --cov=. --cov-report=term-missing
+node --test tests\test_timer.js
 ```
 
 The test suite covers the existing Sudoku board functions and Flask routes. It does not modify or refactor the application.

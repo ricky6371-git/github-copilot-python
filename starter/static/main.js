@@ -7,6 +7,28 @@ let puzzleSolved = false;
 let validationRequestId = 0;
 let hintedCells = new Set();
 let hintsUsed = 0;
+let completionTimeSeconds = null;
+
+const gameTimer = window.SudokuTimer.createTimer({
+  onTick: updateTimerDisplay
+});
+
+function updateTimerDisplay(elapsedSeconds) {
+  const timerDisplay = document.getElementById('game-timer');
+  const formattedTime = window.SudokuTimer.formatElapsedTime(elapsedSeconds);
+  timerDisplay.textContent = formattedTime;
+  timerDisplay.setAttribute('aria-label', `Elapsed time ${formattedTime}`);
+  timerDisplay.dataset.elapsedSeconds = String(elapsedSeconds);
+}
+
+function startTimerForNewPuzzle() {
+  completionTimeSeconds = null;
+  document.getElementById('game-timer').removeAttribute(
+    'data-completion-seconds'
+  );
+  gameTimer.reset();
+  gameTimer.start();
+}
 
 function getBoardInputs() {
   return document.getElementById('sudoku-board').getElementsByTagName('input');
@@ -171,6 +193,9 @@ function setBoardInteractionEnabled(enabled) {
 function markPuzzleSolved() {
   if (puzzleSolved) return;
   puzzleSolved = true;
+  completionTimeSeconds = gameTimer.stop();
+  document.getElementById('game-timer').dataset.completionSeconds =
+    String(completionTimeSeconds);
   document.getElementById('hint').disabled = true;
   const message = document.getElementById('message');
   message.style.color = '#388e3c';
@@ -268,6 +293,7 @@ async function newGame() {
     }
 
     renderPuzzle(data.puzzle);
+    startTimerForNewPuzzle();
     activeDifficulty = requestedDifficulty;
     message.style.color = '';
     message.innerText = '';
