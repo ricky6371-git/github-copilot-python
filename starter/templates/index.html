@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sudoku Game</title>
+  <script src="/static/theme.js"></script>
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
@@ -13,7 +14,16 @@
         <p class="eyebrow">Daily focus, one square at a time</p>
         <h1>Sudoku</h1>
       </div>
-      <p class="header-note">Fill every row, column and 3x3 box.</p>
+      <div class="header-actions">
+        <p class="header-note">Fill every row, column and 3x3 box.</p>
+        <button id="theme-toggle" class="button button-secondary theme-toggle"
+                type="button" aria-pressed="false"
+                aria-label="Switch to dark mode">
+          Dark mode
+        </button>
+        <span id="theme-status" class="visually-hidden" role="status"
+              aria-live="polite"></span>
+      </div>
     </header>
 
     <main class="page-main">

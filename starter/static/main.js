@@ -113,6 +113,23 @@ function updateHintCount() {
   document.getElementById('hints-used').innerText = String(hintsUsed);
 }
 
+function updateThemeToggle() {
+  const isDark = window.SudokuThemeController.getTheme() === 'dark';
+  const toggle = document.getElementById('theme-toggle');
+  toggle.textContent = isDark ? 'Light mode' : 'Dark mode';
+  toggle.setAttribute('aria-pressed', String(isDark));
+  toggle.setAttribute(
+    'aria-label',
+    `Switch to ${isDark ? 'light' : 'dark'} mode`
+  );
+}
+
+function handleThemeToggle() {
+  const result = window.SudokuThemeController.toggleTheme();
+  updateThemeToggle();
+  document.getElementById('theme-status').textContent = result.error || '';
+}
+
 function setGameMessage(text, state = '') {
   const message = document.getElementById('message');
   message.textContent = text;
@@ -574,6 +591,11 @@ async function requestHint() {
 
 // Wire buttons
 window.addEventListener('load', () => {
+  updateThemeToggle();
+  document.getElementById('theme-toggle').addEventListener(
+    'click',
+    handleThemeToggle
+  );
   document.getElementById('new-game').addEventListener('click', newGame);
   document.getElementById('difficulty').addEventListener('change', newGame);
   document.getElementById('check-solution').addEventListener('click', checkSolution);

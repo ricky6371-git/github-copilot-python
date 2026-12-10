@@ -31,11 +31,43 @@
     --cell-tone-a: #ffffff;
     --cell-tone-b: #eaf1f7;
     --cell-prefilled: #d9e3eb;
+    --cell-prefilled-text: #233947;
     --cell-hinted: #d9f0df;
     --cell-hinted-text: #174b2d;
+    --color-danger-text: #781625;
+    --color-button-primary-text: #ffffff;
     --leaderboard-highlight: #e5f4e9;
     --shadow-card: 0 12px 32px rgb(23 43 58 / 7%);
     --board-max-width: 35rem;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --border-subtle: #3a4d5a;
+    --color-page: #111a20;
+    --color-surface: #1b2831;
+    --color-surface-raised: #263640;
+    --color-text: #edf4f7;
+    --color-muted: #bdcbd3;
+    --color-primary: #176b5b;
+    --color-primary-hover: #10584a;
+    --color-focus: #8bc5ff;
+    --color-danger: #ff9aa6;
+    --color-danger-soft: #512a31;
+    --color-danger-text: #ffe2e5;
+    --color-success: #a4e4b7;
+    --color-success-soft: #1d3b2b;
+    --color-info-soft: #2b3d48;
+    --grid-border: #526571;
+    --grid-border-strong: #a9bac4;
+    --cell-tone-a: #1b2831;
+    --cell-tone-b: #263640;
+    --cell-prefilled: #3b4b55;
+    --cell-prefilled-text: #f0f5f7;
+    --cell-hinted: #294b36;
+    --cell-hinted-text: #d7f3df;
+    --leaderboard-highlight: #263d2d;
+    --shadow-card: 0 12px 32px rgb(0 0 0 / 24%);
 }
 
 * {
@@ -82,6 +114,15 @@ select:focus-visible {
     justify-content: space-between;
     gap: var(--space-4);
     padding-block: var(--space-5) var(--space-4);
+    color: var(--color-text);
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    flex-wrap: wrap;
+    gap: var(--space-3);
 }
 
 .app-header h1,
@@ -252,7 +293,7 @@ select:focus-visible {
 
 .sudoku-cell.prefilled {
     background: var(--cell-prefilled);
-    color: #233947;
+    color: var(--cell-prefilled-text);
     font-weight: 750;
     cursor: default;
 }
@@ -267,7 +308,7 @@ select:focus-visible {
 .sudoku-cell.incorrect,
 .sudoku-cell.conflict {
     background: var(--color-danger-soft);
-    color: #781625;
+    color: var(--color-danger-text);
 }
 
 .sudoku-cell.conflict {
@@ -306,7 +347,7 @@ select:focus-visible {
 
 .button-primary {
     background: var(--color-primary);
-    color: #ffffff;
+    color: var(--color-button-primary-text);
 }
 
 .button-primary:hover:not(:disabled) {
@@ -328,6 +369,20 @@ select:focus-visible {
 select:disabled {
     cursor: not-allowed;
     opacity: 0.6;
+}
+
+.theme-toggle {
+    white-space: nowrap;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .game-status {
@@ -473,8 +528,13 @@ select:disabled {
 @media (max-width: 700px) {
     .app-header {
         align-items: start;
-        flex-direction: column;
+        flex-wrap: wrap;
         gap: var(--space-2);
+    }
+
+    .header-actions {
+        justify-content: space-between;
+        width: 100%;
     }
 
     .game-info {

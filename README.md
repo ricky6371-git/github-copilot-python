@@ -50,6 +50,8 @@ Run the baseline Pytest suite from the `starter` directory:
 .venv\Scripts\pytest.exe -v --cov=. --cov-report=term-missing
 node --test tests\test_timer.js
 node --test tests\test_leaderboard.js
+node --test tests\test_theme.js
+node --test tests\test_theme.js
 ```
 
 The test suite covers the existing Sudoku board functions and Flask routes. It does not modify or refactor the application.
@@ -60,6 +62,13 @@ The test suite covers the existing Sudoku board functions and Flask routes. It d
 2. Refresh the page and start a New Game or change difficulty. Confirm the leaderboard remains unchanged.
 3. Try a whitespace-only name and a 31-character name; neither should be accepted. Try a name such as `<img src=x onerror=alert(1)>`; it should appear as text without creating an image.
 4. In browser developer tools, set `localStorage.sudoku_leaderboard` to malformed JSON and reload. The game should remain usable and show a leaderboard warning instead of crashing.
+
+### Manual theme and responsive layout checks
+
+1. Switch Light/Dark mode while a game is in progress. Confirm the board, clue/hint/error states, controls and leaderboard update without changing entries, timer, hints, difficulty or completion state.
+2. Refresh after selecting a theme and confirm it is restored. Clear `localStorage.sudoku_theme` and reload with each OS color preference; the application should follow the system setting.
+3. Check layout widths of 320, 375, 768, 1024 and 1440 pixels. Confirm the board remains square, the page has no horizontal scrolling, buttons remain usable and the leaderboard can scroll within its own table region when necessary.
+4. Use only the keyboard to reach the theme toggle and board cells. Confirm the toggle announces its action/pressed state and focus remains visible.
 
 ## Project Instructions
 
