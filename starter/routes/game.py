@@ -1,11 +1,12 @@
 """Routes for the legacy Flask Sudoku game."""
 
 import random
+import secrets
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, session
 
 from sudoku.board import Board, EMPTY
-from services.game_state import GameState, set_game
+from services.game_state import GameState, GameStateStore, set_game
 from sudoku.generator import (
     DIFFICULTY_CLUES,
     generate_puzzle,
@@ -21,8 +22,18 @@ from sudoku.validator import (
 )
 
 
-def register_game_routes(app: Flask, state: GameState) -> None:
+SESSION_ID_KEY = "sudoku_game_session_id"
+
+
+def register_game_routes(app: Flask, state_store: GameStateStore) -> None:
     """Register Sudoku routes on a Flask application."""
+
+    def get_session_state() -> GameState:
+        session_id = session.get(SESSION_ID_KEY)
+        if session_id is None:
+            session_id = secrets.token_urlsafe(32)
+            session[SESSION_ID_KEY] = session_id
+        return state_store.get(session_id)
 
     @app.route("/")
     def index():
@@ -32,6 +43,7 @@ def register_game_routes(app: Flask, state: GameState) -> None:
     @app.route("/new")
     def new_game():
         """Generate a puzzle and return only the puzzle board."""
+        state = get_session_state()
         requested_difficulty = request.args.get("difficulty")
         if requested_difficulty is not None and "clues" in request.args:
             return jsonify(
@@ -54,8 +66,6 @@ def register_game_routes(app: Flask, state: GameState) -> None:
                     None,
                 )
         except ValueError as error:
-            if requested_difficulty is None:
-                raise
             return jsonify({"error": str(error)}), 400
         except RuntimeError as error:
             return jsonify(
@@ -68,6 +78,7 @@ def register_game_routes(app: Flask, state: GameState) -> None:
     @app.route("/check", methods=["POST"])
     def check_solution():
         """Compare a submitted board with the active solution."""
+        state = get_session_state()
         data = request.get_json()
         solution = state.get("solution")
         puzzle = state.get("puzzle")
@@ -78,16 +89,9 @@ def register_game_routes(app: Flask, state: GameState) -> None:
             return jsonify(
                 {"error": "Board must be a 9x9 grid containing values from 0 to 9"}
             ), 400
-        is_full_board = all(
-            value != EMPTY
-            for row in board
-            for value in row
-        )
-        if is_full_board and not preserves_clues(puzzle, board):
+        if not preserves_clues(puzzle, board):
             return jsonify({"error": "Prefilled cells cannot be changed"}), 400
-        if is_full_board and not preserves_hinted_cells(
-            state["hinted_cells"], board
-        ):
+        if not preserves_hinted_cells(state["hinted_cells"], board):
             return jsonify({"error": "Hinted cells cannot be changed"}), 400
         incorrect = [
             [row, column]
@@ -99,6 +103,7 @@ def register_game_routes(app: Flask, state: GameState) -> None:
     @app.route("/validate", methods=["POST"])
     def validate_board():
         """Return live conflicts and completion status for a submitted board."""
+        state = get_session_state()
         data = request.get_json()
         puzzle = state.get("puzzle")
         solution = state.get("solution")
@@ -132,6 +137,7 @@ def register_game_routes(app: Flask, state: GameState) -> None:
     @app.route("/hint", methods=["POST"])
     def provide_hint():
         """Fill one empty cell with its value from the active solution."""
+        state = get_session_state()
         data = request.get_json()
         puzzle = state.get("puzzle")
         solution = state.get("solution")
