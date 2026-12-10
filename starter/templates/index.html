@@ -1,63 +1,103 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sudoku Game</title>
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-  <h1>Sudoku Game</h1>
-  <div class="difficulty-controls">
-    <label for="difficulty">Difficulty:</label>
-    <select id="difficulty" name="difficulty">
-      <option value="easy">Easy</option>
-      <option value="medium" selected>Medium</option>
-      <option value="hard">Hard</option>
-    </select>
-    <span>Current difficulty: <strong id="current-difficulty">Medium</strong></span>
-    <span id="game-timer-container">Time:
-      <time id="game-timer" aria-label="Elapsed game time">00:00</time>
-    </span>
-    <span id="hint-counter">Hints used: <strong id="hints-used">0</strong></span>
-  </div>
-  <div id="sudoku-board"></div>
-  <div class="controls">
-    <button id="new-game">New Game</button>
-    <button id="check-solution">Check Solution</button>
-    <button id="hint">Hint</button>
-    <span id="message" role="status" aria-live="polite"></span>
-    <span id="validation-message" class="validation-message"
-          role="status" aria-live="polite"></span>
-    <form id="leaderboard-form" class="leaderboard-form" hidden>
-      <label for="player-name">Your name for the Top 10 leaderboard</label>
-      <div class="leaderboard-entry-controls">
-        <input id="player-name" name="player-name" type="text"
-               maxlength="30" autocomplete="name" required
-               aria-describedby="player-name-help">
-        <button id="save-score" type="submit">Save score</button>
+  <div class="app-shell">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">Daily focus, one square at a time</p>
+        <h1>Sudoku</h1>
       </div>
-      <span id="player-name-help">Enter up to 30 characters.</span>
-      <span id="leaderboard-status" role="status" aria-live="polite"></span>
-    </form>
+      <p class="header-note">Fill every row, column and 3x3 box.</p>
+    </header>
+
+    <main class="page-main">
+      <section class="game-info" aria-label="Game information">
+        <div class="info-card difficulty-card">
+          <label for="difficulty">Difficulty</label>
+          <select id="difficulty" name="difficulty">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+          <p>Current game: <strong id="current-difficulty">Medium</strong></p>
+        </div>
+        <div class="info-card stat-card">
+          <span class="stat-label">Time</span>
+          <time id="game-timer" aria-label="Elapsed game time">00:00</time>
+        </div>
+        <div class="info-card stat-card">
+          <span class="stat-label">Hints used</span>
+          <strong id="hints-used" aria-live="polite">0</strong>
+        </div>
+      </section>
+
+      <section class="board-section" aria-label="Sudoku puzzle">
+        <div id="sudoku-board" aria-label="Sudoku board"></div>
+        <div class="game-controls" aria-label="Game actions">
+          <button id="new-game" class="button button-secondary" type="button">
+            New Game
+          </button>
+          <button id="hint" class="button button-secondary" type="button">
+            Hint
+          </button>
+          <button id="check-solution" class="button button-primary" type="button">
+            Check Solution
+          </button>
+        </div>
+      </section>
+
+      <section class="game-status" aria-label="Game status">
+        <p id="message" role="status" aria-live="polite"></p>
+        <p id="validation-message" class="validation-message"
+           role="status" aria-live="polite"></p>
+        <form id="leaderboard-form" class="leaderboard-form" hidden>
+          <label for="player-name">Your name for the Top 10 leaderboard</label>
+          <div class="leaderboard-entry-controls">
+            <input id="player-name" name="player-name" type="text"
+                   maxlength="30" autocomplete="name" required
+                   aria-describedby="player-name-help">
+            <button id="save-score" class="button button-primary" type="submit">
+              Save score
+            </button>
+          </div>
+          <span id="player-name-help">Enter up to 30 characters.</span>
+          <span id="leaderboard-status" role="status" aria-live="polite"></span>
+        </form>
+      </section>
+
+      <section class="leaderboard" aria-labelledby="leaderboard-heading">
+        <div class="leaderboard-heading">
+          <div>
+            <p class="eyebrow">Personal bests</p>
+            <h2 id="leaderboard-heading">Top 10 Leaderboard</h2>
+          </div>
+          <p>Fastest times, with fewer hints as the tie-breaker.</p>
+        </div>
+        <p id="leaderboard-storage-status" role="status" aria-live="polite"></p>
+        <div class="leaderboard-table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Rank</th>
+                <th scope="col">Player</th>
+                <th scope="col">Time</th>
+                <th scope="col">Difficulty</th>
+                <th scope="col">Hints</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-records"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <footer class="app-footer">Your scores stay in this browser.</footer>
   </div>
-  <section class="leaderboard" aria-labelledby="leaderboard-heading">
-    <h2 id="leaderboard-heading">Top 10 Leaderboard</h2>
-    <p id="leaderboard-storage-status" role="status" aria-live="polite"></p>
-    <div class="leaderboard-table-wrapper">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Rank</th>
-            <th scope="col">Player</th>
-            <th scope="col">Time</th>
-            <th scope="col">Difficulty</th>
-            <th scope="col">Hints</th>
-          </tr>
-        </thead>
-        <tbody id="leaderboard-records"></tbody>
-      </table>
-    </div>
-  </section>
   <script src="/static/timer.js"></script>
   <script src="/static/leaderboard.js"></script>
   <script src="/static/main.js"></script>

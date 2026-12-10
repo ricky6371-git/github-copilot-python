@@ -132,16 +132,19 @@ def test_check_route_accepts_matching_solution(client):
 
 def test_check_route_rejects_modified_puzzle_clues(client):
     client.get("/new")
-    puzzle = sudoku_logic.deep_copy(app_module.CURRENT["solution"])
+    original_puzzle = app_module.CURRENT["puzzle"]
+    board = sudoku_logic.deep_copy(app_module.CURRENT["solution"])
+
     row, column = next(
         (row, column)
         for row in range(9)
         for column in range(9)
-        if puzzle[row][column] != 0
+        if original_puzzle[row][column] != 0
     )
-    puzzle[row][column] = puzzle[row][column] % 9 + 1
 
-    response = client.post("/check", json={"board": puzzle})
+    board[row][column] = board[row][column] % 9 + 1
+
+    response = client.post("/check", json={"board": board})
 
     assert response.status_code == 400
     assert response.get_json()["error"] == "Prefilled cells cannot be changed"

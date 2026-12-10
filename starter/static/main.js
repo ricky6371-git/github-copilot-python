@@ -113,6 +113,16 @@ function updateHintCount() {
   document.getElementById('hints-used').innerText = String(hintsUsed);
 }
 
+function setGameMessage(text, state = '') {
+  const message = document.getElementById('message');
+  message.textContent = text;
+  if (state) {
+    message.dataset.state = state;
+  } else {
+    delete message.dataset.state;
+  }
+}
+
 function clearLeaderboardForm() {
   const form = document.getElementById('leaderboard-form');
   form.hidden = true;
@@ -267,8 +277,7 @@ function handleCellInput(event) {
   Array.from(getBoardInputs()).forEach(cell => {
     cell.classList.remove('incorrect');
   });
-  document.getElementById('message').innerText = '';
-  document.getElementById('message').style.color = '';
+  setGameMessage('');
 
   const conflicts = findConflictIndexes(readCurrentBoard());
   updateConflictHighlights(conflicts);
@@ -325,11 +334,9 @@ function markPuzzleSolved() {
   document.getElementById('game-timer').dataset.completionSeconds =
     String(completionTimeSeconds);
   document.getElementById('hint').disabled = true;
-  const message = document.getElementById('message');
-  message.style.color = '#388e3c';
-  message.innerText = `Congratulations! You solved the puzzle in ${
+  setGameMessage(`Congratulations! You solved the puzzle in ${
     window.SudokuTimer.formatElapsedTime(completionTimeSeconds)
-  } with ${hintsUsed} hint(s). Add your name to the Top 10.`;
+  } with ${hintsUsed} hint(s). Add your name to the Top 10.`, 'success');
   document.getElementById('leaderboard-form').hidden = false;
   setBoardInteractionEnabled(false);
   document.getElementById('player-name').focus();
@@ -350,6 +357,9 @@ function createBoardElement() {
       input.inputMode = 'numeric';
       input.dataset.row = i;
       input.dataset.col = j;
+      input.dataset.boxTone = String(
+        (Math.floor(i / 3) + Math.floor(j / 3)) % 2
+      );
       input.setAttribute('aria-label', `Row ${i + 1}, column ${j + 1}`);
       input.setAttribute('aria-describedby', 'validation-message');
       input.addEventListener('keydown', handleCellKeydown);
@@ -389,8 +399,7 @@ function renderPuzzle(puz) {
       }
     }
   }
-  document.getElementById('message').innerText = '';
-  document.getElementById('message').style.color = '';
+  setGameMessage('');
   document.getElementById('validation-message').innerText = '';
   clearLeaderboardForm();
   updateHintCount();
@@ -403,7 +412,6 @@ async function newGame() {
   const difficultySelect = document.getElementById('difficulty');
   const newGameButton = document.getElementById('new-game');
   const checkButton = document.getElementById('check-solution');
-  const message = document.getElementById('message');
   const currentDifficulty = document.getElementById('current-difficulty');
   const requestedDifficulty = difficultySelect.value;
   const requestedLabel =
@@ -416,8 +424,7 @@ async function newGame() {
   document.getElementById('hint').disabled = true;
   setBoardInteractionEnabled(false);
   currentDifficulty.innerText = requestedLabel;
-  message.style.color = '#333';
-  message.innerText = `Generating ${requestedDifficulty} puzzle...`;
+  setGameMessage(`Generating ${requestedDifficulty} puzzle...`, 'pending');
 
   try {
     const res = await fetch(
@@ -431,16 +438,14 @@ async function newGame() {
     renderPuzzle(data.puzzle);
     startTimerForNewPuzzle();
     activeDifficulty = requestedDifficulty;
-    message.style.color = '';
-    message.innerText = '';
+    setGameMessage('');
   } catch (error) {
     difficultySelect.value = activeDifficulty;
     currentDifficulty.innerText =
       difficultySelect.options[difficultySelect.selectedIndex].text;
-    message.style.color = '#d32f2f';
-    message.innerText = error instanceof Error
+    setGameMessage(error instanceof Error
       ? error.message
-      : 'Could not generate a new puzzle.';
+      : 'Could not generate a new puzzle.', 'error');
   } finally {
     actionInProgress = false;
     difficultySelect.disabled = false;
@@ -490,18 +495,14 @@ async function checkSolution() {
         && incorrect.size === 0) {
       markPuzzleSolved();
     } else {
-      const message = document.getElementById('message');
-      message.style.color = '#d32f2f';
-      message.innerText = incorrect.size > 0
+      setGameMessage(incorrect.size > 0
         ? 'Some filled cells are incorrect.'
-        : 'Fill all remaining cells to complete the puzzle.';
+        : 'Fill all remaining cells to complete the puzzle.', 'error');
     }
   } catch (error) {
-    const message = document.getElementById('message');
-    message.style.color = '#d32f2f';
-    message.innerText = error instanceof Error
+    setGameMessage(error instanceof Error
       ? error.message
-      : 'Could not check the current board.';
+      : 'Could not check the current board.', 'error');
   } finally {
     actionInProgress = false;
     checkButton.disabled = false;
@@ -558,11 +559,9 @@ async function requestHint() {
 
     await validateCurrentBoard(false);
   } catch (error) {
-    const message = document.getElementById('message');
-    message.style.color = '#d32f2f';
-    message.innerText = error instanceof Error
+    setGameMessage(error instanceof Error
       ? error.message
-      : 'Could not get a hint.';
+      : 'Could not get a hint.', 'error');
   } finally {
     actionInProgress = false;
     document.getElementById('hint').disabled = puzzleSolved;
