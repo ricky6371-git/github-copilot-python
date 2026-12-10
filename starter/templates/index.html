@@ -28,8 +28,38 @@
     <span id="message" role="status" aria-live="polite"></span>
     <span id="validation-message" class="validation-message"
           role="status" aria-live="polite"></span>
+    <form id="leaderboard-form" class="leaderboard-form" hidden>
+      <label for="player-name">Your name for the Top 10 leaderboard</label>
+      <div class="leaderboard-entry-controls">
+        <input id="player-name" name="player-name" type="text"
+               maxlength="30" autocomplete="name" required
+               aria-describedby="player-name-help">
+        <button id="save-score" type="submit">Save score</button>
+      </div>
+      <span id="player-name-help">Enter up to 30 characters.</span>
+      <span id="leaderboard-status" role="status" aria-live="polite"></span>
+    </form>
   </div>
+  <section class="leaderboard" aria-labelledby="leaderboard-heading">
+    <h2 id="leaderboard-heading">Top 10 Leaderboard</h2>
+    <p id="leaderboard-storage-status" role="status" aria-live="polite"></p>
+    <div class="leaderboard-table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Rank</th>
+            <th scope="col">Player</th>
+            <th scope="col">Time</th>
+            <th scope="col">Difficulty</th>
+            <th scope="col">Hints</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboard-records"></tbody>
+      </table>
+    </div>
+  </section>
   <script src="/static/timer.js"></script>
+  <script src="/static/leaderboard.js"></script>
   <script src="/static/main.js"></script>
 </body>
 </html>

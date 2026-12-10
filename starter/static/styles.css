@@ -10,6 +10,10 @@ body {
     --timer-text-color: #263238;
     --timer-background-color: #eaf1f5;
     --timer-border-color: #b0bec5;
+    --leaderboard-text-color: #263238;
+    --leaderboard-background-color: #fff;
+    --leaderboard-border-color: #b0bec5;
+    --leaderboard-highlight-color: #e8f5e9;
 }
 
 h1 {
@@ -149,4 +153,97 @@ select:disabled {
     min-height: 1.25em;
     margin: 8px auto;
     color: #b71c1c;
+}
+
+.leaderboard-form {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    margin: 20px auto;
+}
+
+.leaderboard-form[hidden] {
+    display: none;
+}
+
+.leaderboard-entry-controls {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+#player-name {
+    min-width: 14em;
+    padding: 8px;
+    font: inherit;
+}
+
+#player-name-help,
+#leaderboard-status,
+#leaderboard-storage-status {
+    min-height: 1.25em;
+}
+
+.leaderboard {
+    width: min(900px, calc(100% - 32px));
+    margin: 32px auto;
+    color: var(--leaderboard-text-color);
+}
+
+.leaderboard-table-wrapper {
+    overflow-x: auto;
+    border: 1px solid var(--leaderboard-border-color);
+    border-radius: 6px;
+    background: var(--leaderboard-background-color);
+}
+
+.leaderboard table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.leaderboard th,
+.leaderboard td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--leaderboard-border-color);
+    text-align: left;
+}
+
+.leaderboard th {
+    background: var(--timer-background-color);
+}
+
+.leaderboard tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.leaderboard .recent-result {
+    background: var(--leaderboard-highlight-color);
+    font-weight: bold;
+}
+
+.recent-result-label {
+    font-size: 0.9em;
+    font-weight: normal;
+}
+
+.leaderboard-empty {
+    text-align: center !important;
+}
+
+@media (max-width: 600px) {
+    .leaderboard {
+        width: calc(100% - 16px);
+    }
+
+    .leaderboard th,
+    .leaderboard td {
+        padding: 8px 6px;
+        white-space: nowrap;
+    }
+
+    .controls button {
+        margin: 6px 3px;
+    }
 }

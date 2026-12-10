@@ -78,6 +78,17 @@ def register_game_routes(app: Flask, state: GameState) -> None:
             return jsonify(
                 {"error": "Board must be a 9x9 grid containing values from 0 to 9"}
             ), 400
+        is_full_board = all(
+            value != EMPTY
+            for row in board
+            for value in row
+        )
+        if is_full_board and not preserves_clues(puzzle, board):
+            return jsonify({"error": "Prefilled cells cannot be changed"}), 400
+        if is_full_board and not preserves_hinted_cells(
+            state["hinted_cells"], board
+        ):
+            return jsonify({"error": "Hinted cells cannot be changed"}), 400
         incorrect = [
             [row, column]
             for row, column in find_incorrect_positions(board, solution)

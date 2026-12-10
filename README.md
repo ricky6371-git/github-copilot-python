@@ -49,9 +49,17 @@ Run the baseline Pytest suite from the `starter` directory:
 ```powershell
 .venv\Scripts\pytest.exe -v --cov=. --cov-report=term-missing
 node --test tests\test_timer.js
+node --test tests\test_leaderboard.js
 ```
 
 The test suite covers the existing Sudoku board functions and Flask routes. It does not modify or refactor the application.
+
+### Manual leaderboard smoke test
+
+1. Run the Flask app, solve a puzzle (or use Hint until complete), enter a name, and save the score. Confirm the new row shows time, difficulty and hints.
+2. Refresh the page and start a New Game or change difficulty. Confirm the leaderboard remains unchanged.
+3. Try a whitespace-only name and a 31-character name; neither should be accepted. Try a name such as `<img src=x onerror=alert(1)>`; it should appear as text without creating an image.
+4. In browser developer tools, set `localStorage.sudoku_leaderboard` to malformed JSON and reload. The game should remain usable and show a leaderboard warning instead of crashing.
 
 ## Project Instructions
 

@@ -130,6 +130,37 @@ def test_check_route_accepts_matching_solution(client):
     assert response.get_json() == {"incorrect": []}
 
 
+def test_check_route_rejects_modified_puzzle_clues(client):
+    client.get("/new")
+    puzzle = sudoku_logic.deep_copy(app_module.CURRENT["solution"])
+    row, column = next(
+        (row, column)
+        for row in range(9)
+        for column in range(9)
+        if puzzle[row][column] != 0
+    )
+    puzzle[row][column] = puzzle[row][column] % 9 + 1
+
+    response = client.post("/check", json={"board": puzzle})
+
+    assert response.status_code == 400
+    assert response.get_json()["error"] == "Prefilled cells cannot be changed"
+
+
+def test_check_route_rejects_modified_hinted_cells(client):
+    client.get("/new")
+    puzzle = sudoku_logic.deep_copy(app_module.CURRENT["puzzle"])
+    hint_response = client.post("/hint", json={"board": puzzle})
+    hint = hint_response.get_json()
+    puzzle = sudoku_logic.deep_copy(app_module.CURRENT["solution"])
+    puzzle[hint["row"]][hint["column"]] = hint["value"] % 9 + 1
+
+    response = client.post("/check", json={"board": puzzle})
+
+    assert response.status_code == 400
+    assert response.get_json()["error"] == "Hinted cells cannot be changed"
+
+
 def test_validate_route_reports_valid_move_and_incomplete_board(client):
     client.get("/new")
     puzzle = app_module.CURRENT["puzzle"]

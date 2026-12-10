@@ -8,10 +8,14 @@ let validationRequestId = 0;
 let hintedCells = new Set();
 let hintsUsed = 0;
 let completionTimeSeconds = null;
+let completedAt = null;
+let leaderboardSubmittedForGame = false;
+let activeGameId = null;
 
 const gameTimer = window.SudokuTimer.createTimer({
   onTick: updateTimerDisplay
 });
+const leaderboard = window.SudokuLeaderboard.createLeaderboard();
 
 function updateTimerDisplay(elapsedSeconds) {
   const timerDisplay = document.getElementById('game-timer');
@@ -109,6 +113,129 @@ function updateHintCount() {
   document.getElementById('hints-used').innerText = String(hintsUsed);
 }
 
+function clearLeaderboardForm() {
+  const form = document.getElementById('leaderboard-form');
+  form.hidden = true;
+  form.reset();
+  document.getElementById('leaderboard-status').innerText = '';
+  document.getElementById('save-score').disabled = false;
+  document.getElementById('player-name').disabled = false;
+}
+
+function formatDifficulty(difficulty) {
+  return difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
+}
+
+function renderLeaderboard(records, highlightedRecordId = null) {
+  const tableBody = document.getElementById('leaderboard-records');
+  const storageStatus = document.getElementById('leaderboard-storage-status');
+  tableBody.textContent = '';
+
+  if (records.length === 0) {
+    const row = document.createElement('tr');
+    const emptyCell = document.createElement('td');
+    emptyCell.colSpan = 5;
+    emptyCell.className = 'leaderboard-empty';
+    emptyCell.textContent =
+      'No completed games yet. Solve a puzzle to set your first time.';
+    row.appendChild(emptyCell);
+    tableBody.appendChild(row);
+  } else {
+    records.forEach((record, index) => {
+      const row = document.createElement('tr');
+      const isRecent = record.id === highlightedRecordId;
+      if (isRecent) row.classList.add('recent-result');
+
+      const rankCell = document.createElement('td');
+      rankCell.textContent = String(index + 1);
+      row.appendChild(rankCell);
+
+      const playerCell = document.createElement('td');
+      const playerName = document.createElement('span');
+      playerName.textContent = record.name;
+      playerCell.appendChild(playerName);
+      if (isRecent) {
+        const recentLabel = document.createElement('span');
+        recentLabel.className = 'recent-result-label';
+        recentLabel.textContent = ' (Most recent)';
+        playerCell.appendChild(recentLabel);
+      }
+      row.appendChild(playerCell);
+
+      const timeCell = document.createElement('td');
+      timeCell.textContent =
+        window.SudokuTimer.formatElapsedTime(record.timeSeconds);
+      row.appendChild(timeCell);
+
+      const difficultyCell = document.createElement('td');
+      difficultyCell.textContent = formatDifficulty(record.difficulty);
+      row.appendChild(difficultyCell);
+
+      const hintsCell = document.createElement('td');
+      hintsCell.textContent = String(record.hintsUsed);
+      row.appendChild(hintsCell);
+
+      tableBody.appendChild(row);
+    });
+  }
+
+  storageStatus.textContent = '';
+}
+
+function refreshLeaderboard() {
+  const result = leaderboard.loadRecords();
+  renderLeaderboard(result.records);
+  const storageStatus =
+    document.getElementById('leaderboard-storage-status');
+  storageStatus.textContent = result.error || result.warning || '';
+}
+
+function submitLeaderboardResult(event) {
+  event.preventDefault();
+  const status = document.getElementById('leaderboard-status');
+
+  if (!puzzleSolved || completedAt === null) {
+    status.textContent =
+      'Only a correctly completed puzzle can be submitted.';
+    return;
+  }
+  if (leaderboardSubmittedForGame) {
+    status.textContent = 'This game has already been submitted.';
+    return;
+  }
+
+  const result = leaderboard.saveRecord({
+    completed: puzzleSolved,
+    gameId: activeGameId,
+    name: document.getElementById('player-name').value,
+    timeSeconds: completionTimeSeconds,
+    difficulty: activeDifficulty,
+    hintsUsed,
+    completedAt
+  });
+  if (!result.ok) {
+    status.textContent = result.error;
+    return;
+  }
+
+  leaderboardSubmittedForGame = true;
+  document.getElementById('save-score').disabled = true;
+  document.getElementById('player-name').disabled = true;
+  status.textContent = result.duplicate
+    ? 'This game has already been submitted.'
+    : result.qualified
+      ? 'Your result was added to the Top 10 leaderboard.'
+      : 'Your result did not make the Top 10.';
+  renderLeaderboard(
+    result.records,
+    result.qualified ? result.record.id : null
+  );
+  if (result.warning) {
+    document.getElementById('leaderboard-storage-status').textContent =
+      result.warning;
+  }
+}
+
 function updateValidationMessage(conflicts, invalidInput = false) {
   const message = document.getElementById('validation-message');
   if (invalidInput) {
@@ -194,14 +321,18 @@ function markPuzzleSolved() {
   if (puzzleSolved) return;
   puzzleSolved = true;
   completionTimeSeconds = gameTimer.stop();
+  completedAt = new Date().toISOString();
   document.getElementById('game-timer').dataset.completionSeconds =
     String(completionTimeSeconds);
   document.getElementById('hint').disabled = true;
   const message = document.getElementById('message');
   message.style.color = '#388e3c';
-  message.innerText =
-    'Congratulations! You solved the puzzle!';
+  message.innerText = `Congratulations! You solved the puzzle in ${
+    window.SudokuTimer.formatElapsedTime(completionTimeSeconds)
+  } with ${hintsUsed} hint(s). Add your name to the Top 10.`;
+  document.getElementById('leaderboard-form').hidden = false;
   setBoardInteractionEnabled(false);
+  document.getElementById('player-name').focus();
 }
 
 function createBoardElement() {
@@ -232,6 +363,10 @@ function createBoardElement() {
 function renderPuzzle(puz) {
   puzzle = puz;
   puzzleSolved = false;
+  completedAt = null;
+  leaderboardSubmittedForGame = false;
+  activeGameId =
+    `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
   hintedCells = new Set();
   hintsUsed = 0;
   validationRequestId += 1;
@@ -257,6 +392,7 @@ function renderPuzzle(puz) {
   document.getElementById('message').innerText = '';
   document.getElementById('message').style.color = '';
   document.getElementById('validation-message').innerText = '';
+  clearLeaderboardForm();
   updateHintCount();
   document.getElementById('hint').disabled = false;
 }
@@ -443,5 +579,10 @@ window.addEventListener('load', () => {
   document.getElementById('difficulty').addEventListener('change', newGame);
   document.getElementById('check-solution').addEventListener('click', checkSolution);
   document.getElementById('hint').addEventListener('click', requestHint);
+  document.getElementById('leaderboard-form').addEventListener(
+    'submit',
+    submitLeaderboardResult
+  );
+  refreshLeaderboard();
   newGame();
 });
