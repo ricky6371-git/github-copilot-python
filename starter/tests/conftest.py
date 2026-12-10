@@ -17,10 +17,14 @@ def flask_app():
     app_module.CURRENT["puzzle"] = None
     app_module.CURRENT["solution"] = None
     app_module.CURRENT["difficulty"] = None
+    app_module.CURRENT["hinted_cells"] = {}
+    app_module.CURRENT["hints_used"] = 0
     yield app_module.app
     app_module.CURRENT["puzzle"] = None
     app_module.CURRENT["solution"] = None
     app_module.CURRENT["difficulty"] = None
+    app_module.CURRENT["hinted_cells"] = {}
+    app_module.CURRENT["hints_used"] = 0
 
 
 @pytest.fixture

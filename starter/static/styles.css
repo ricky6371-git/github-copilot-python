@@ -44,8 +44,19 @@ h1 {
     color: #333;
 }
 
+.sudoku-cell.hinted {
+    background: #dcedc8;
+    color: #33691e;
+    font-weight: bold;
+}
+
 .sudoku-cell.incorrect {
     background: #ffcdd2;
+}
+
+.sudoku-cell.conflict {
+    background: #ffcdd2;
+    box-shadow: inset 0 0 0 2px #b71c1c;
 }
 
 .sudoku-cell:nth-child(3),
@@ -97,8 +108,19 @@ select:disabled {
     opacity: 0.65;
 }
 
+#hint-counter {
+    margin: 0 8px;
+}
+
 #message {
     margin-left: 20px;
     font-size: 16px;
     color: #d32f2f;
+}
+
+.validation-message {
+    display: block;
+    min-height: 1.25em;
+    margin: 8px auto;
+    color: #b71c1c;
 }

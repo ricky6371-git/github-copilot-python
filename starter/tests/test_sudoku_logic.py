@@ -3,6 +3,16 @@ import pytest
 import sudoku.generator as generator
 import sudoku_logic
 from sudoku.generator import DIFFICULTY_CLUES, generate_puzzle_for_difficulty
+from sudoku.validator import (
+    find_conflicting_positions,
+    is_complete_solution,
+    is_valid_board,
+    is_valid_column,
+    is_valid_partial_board,
+    is_valid_row,
+    is_valid_subgrid,
+    preserves_clues,
+)
 
 
 def assert_valid_solution(board):
@@ -36,6 +46,18 @@ UNIQUE_PUZZLE = [
     [0, 6, 0, 0, 0, 0, 2, 8, 0],
     [0, 0, 0, 4, 1, 9, 0, 0, 5],
     [0, 0, 0, 0, 8, 0, 0, 7, 9],
+]
+
+SOLVED_BOARD = [
+    [5, 3, 4, 6, 7, 8, 9, 1, 2],
+    [6, 7, 2, 1, 9, 5, 3, 4, 8],
+    [1, 9, 8, 3, 4, 2, 5, 6, 7],
+    [8, 5, 9, 7, 6, 1, 4, 2, 3],
+    [4, 2, 6, 8, 5, 3, 7, 9, 1],
+    [7, 1, 3, 9, 2, 4, 8, 5, 6],
+    [9, 6, 1, 5, 3, 7, 2, 8, 4],
+    [2, 8, 7, 4, 1, 9, 6, 3, 5],
+    [3, 4, 5, 2, 8, 6, 1, 7, 9],
 ]
 
 
@@ -72,6 +94,77 @@ def test_is_safe(row, column, number, expected):
     board[8][8] = 9
 
     assert sudoku_logic.is_safe(board, row, column, number) is expected
+
+
+def test_valid_move_has_no_conflicts():
+    board = sudoku_logic.deep_copy(UNIQUE_PUZZLE)
+    board[0][2] = 4
+
+    assert is_valid_partial_board(board)
+    assert find_conflicting_positions(board) == []
+
+
+def test_duplicate_in_row_marks_both_cells():
+    board = sudoku_logic.create_empty_board()
+    board[0][0] = 5
+    board[0][1] = 5
+
+    assert not is_valid_row(board, 0)
+    assert find_conflicting_positions(board) == [[0, 0], [0, 1]]
+
+
+def test_duplicate_in_column_marks_both_cells():
+    board = sudoku_logic.create_empty_board()
+    board[0][0] = 5
+    board[1][0] = 5
+
+    assert not is_valid_column(board, 0)
+    assert find_conflicting_positions(board) == [[0, 0], [1, 0]]
+
+
+def test_duplicate_in_subgrid_marks_both_cells():
+    board = sudoku_logic.create_empty_board()
+    board[0][0] = 5
+    board[1][1] = 5
+
+    assert not is_valid_subgrid(board, 0, 0)
+    assert find_conflicting_positions(board) == [[0, 0], [1, 1]]
+
+
+@pytest.mark.parametrize("value", [-1, 10, 1.5, True])
+def test_board_rejects_invalid_cell_values(value):
+    board = sudoku_logic.create_empty_board()
+    board[0][0] = value
+
+    assert not is_valid_board(board)
+    assert not is_valid_partial_board(board)
+
+
+def test_board_validation_rejects_invalid_dimensions():
+    board = [[0] * 8 for _ in range(9)]
+
+    assert not is_valid_board(board)
+    assert not is_valid_partial_board(board)
+
+
+def test_clue_validation_detects_modified_prefilled_cell():
+    board = sudoku_logic.deep_copy(UNIQUE_PUZZLE)
+
+    assert preserves_clues(UNIQUE_PUZZLE, SOLVED_BOARD)
+    board[0][0] = 4
+    assert not preserves_clues(UNIQUE_PUZZLE, board)
+
+
+def test_completion_validation_distinguishes_incomplete_and_invalid_boards():
+    incorrect_solution = sudoku_logic.deep_copy(SOLVED_BOARD)
+    incorrect_solution[0][0], incorrect_solution[0][1] = (
+        incorrect_solution[0][1],
+        incorrect_solution[0][0],
+    )
+
+    assert not is_complete_solution(UNIQUE_PUZZLE)
+    assert is_complete_solution(SOLVED_BOARD)
+    assert not is_complete_solution(incorrect_solution)
 
 
 def test_fill_board_creates_valid_solution():

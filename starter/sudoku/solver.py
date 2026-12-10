@@ -3,7 +3,7 @@
 import random
 
 from sudoku.board import Board, EMPTY, SIZE, deep_copy
-from sudoku.validator import is_safe
+from sudoku.validator import is_safe, is_valid_board, is_valid_partial_board
 
 
 def count_solutions(board: Board, limit: int = 2) -> int:
@@ -15,17 +15,11 @@ def count_solutions(board: Board, limit: int = 2) -> int:
     """
     if not isinstance(limit, int) or limit < 1:
         raise ValueError("limit must be a positive integer")
-    if len(board) != SIZE or any(len(row) != SIZE for row in board):
-        raise ValueError("board must be a 9x9 grid")
-    if any(
-        not isinstance(value, int) or value < EMPTY or value > SIZE
-        for row in board
-        for value in row
-    ):
-        raise ValueError("board values must be integers from 0 to 9")
+    if not is_valid_board(board):
+        raise ValueError("board must be a 9x9 grid containing values from 0 to 9")
 
     working_board = deep_copy(board)
-    if not _has_consistent_clues(working_board):
+    if not is_valid_partial_board(working_board):
         return 0
 
     def search() -> int:
@@ -68,31 +62,6 @@ def count_solutions(board: Board, limit: int = 2) -> int:
         return solution_count
 
     return search()
-
-
-def _has_consistent_clues(board: Board) -> bool:
-    """Return whether the given clues have no row, column, or box conflicts."""
-    rows = [set() for _ in range(SIZE)]
-    columns = [set() for _ in range(SIZE)]
-    boxes = [set() for _ in range(SIZE)]
-
-    for row in range(SIZE):
-        for column in range(SIZE):
-            value = board[row][column]
-            if value == EMPTY:
-                continue
-
-            box_index = (row // 3) * 3 + column // 3
-            if (
-                value in rows[row]
-                or value in columns[column]
-                or value in boxes[box_index]
-            ):
-                return False
-            rows[row].add(value)
-            columns[column].add(value)
-            boxes[box_index].add(value)
-    return True
 
 
 def fill_board(board: Board) -> bool:

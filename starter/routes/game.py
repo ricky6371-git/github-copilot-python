@@ -1,14 +1,24 @@
 """Routes for the legacy Flask Sudoku game."""
 
+import random
+
 from flask import Flask, jsonify, render_template, request
 
+from sudoku.board import Board, EMPTY
 from services.game_state import GameState, set_game
 from sudoku.generator import (
     DIFFICULTY_CLUES,
     generate_puzzle,
     generate_puzzle_for_difficulty,
 )
-from sudoku.validator import find_incorrect_positions
+from sudoku.validator import (
+    find_conflicting_positions,
+    find_incorrect_positions,
+    is_complete_solution,
+    is_valid_board,
+    preserves_clues,
+    preserves_hinted_cells,
+)
 
 
 def register_game_routes(app: Flask, state: GameState) -> None:
@@ -58,10 +68,110 @@ def register_game_routes(app: Flask, state: GameState) -> None:
     @app.route("/check", methods=["POST"])
     def check_solution():
         """Compare a submitted board with the active solution."""
-        data = request.json
-        board = data.get("board")
+        data = request.get_json()
         solution = state.get("solution")
-        if solution is None:
+        puzzle = state.get("puzzle")
+        if solution is None or puzzle is None:
             return jsonify({"error": "No game in progress"}), 400
-        incorrect = find_incorrect_positions(board, solution)
+        board = _get_validated_board(data)
+        if board is None:
+            return jsonify(
+                {"error": "Board must be a 9x9 grid containing values from 0 to 9"}
+            ), 400
+        incorrect = [
+            [row, column]
+            for row, column in find_incorrect_positions(board, solution)
+            if board[row][column] != EMPTY and puzzle[row][column] == EMPTY
+        ]
         return jsonify({"incorrect": incorrect})
+
+    @app.route("/validate", methods=["POST"])
+    def validate_board():
+        """Return live conflicts and completion status for a submitted board."""
+        data = request.get_json()
+        puzzle = state.get("puzzle")
+        solution = state.get("solution")
+        if puzzle is None or solution is None:
+            return jsonify({"error": "No game in progress"}), 400
+
+        board = _get_validated_board(data)
+        if board is None:
+            return jsonify(
+                {"error": "Board must be a 9x9 grid containing values from 0 to 9"}
+            ), 400
+        if not preserves_clues(puzzle, board):
+            return jsonify({"error": "Prefilled cells cannot be changed"}), 400
+        if not preserves_hinted_cells(state["hinted_cells"], board):
+            return jsonify({"error": "Hinted cells cannot be changed"}), 400
+
+        conflicts = find_conflicting_positions(board)
+        complete = (
+            not conflicts
+            and is_complete_solution(board)
+            and board == solution
+        )
+        return jsonify(
+            {
+                "conflicts": conflicts,
+                "valid": not conflicts,
+                "complete": complete,
+            }
+        )
+
+    @app.route("/hint", methods=["POST"])
+    def provide_hint():
+        """Fill one empty cell with its value from the active solution."""
+        data = request.get_json()
+        puzzle = state.get("puzzle")
+        solution = state.get("solution")
+        if puzzle is None or solution is None:
+            return jsonify({"error": "No game in progress"}), 400
+
+        board = _get_validated_board(data)
+        if board is None:
+            return jsonify(
+                {"error": "Board must be a 9x9 grid containing values from 0 to 9"}
+            ), 400
+        if not preserves_clues(puzzle, board):
+            return jsonify({"error": "Prefilled cells cannot be changed"}), 400
+        hinted_cells = state["hinted_cells"]
+        if not preserves_hinted_cells(hinted_cells, board):
+            return jsonify({"error": "Hinted cells cannot be changed"}), 400
+
+        if board == solution:
+            return jsonify({"error": "Puzzle is already completed"}), 409
+
+        empty_cells = [
+            (row, column)
+            for row in range(len(board))
+            for column in range(len(board[row]))
+            if (
+                board[row][column] == 0
+                and (row, column) not in hinted_cells
+            )
+        ]
+        if not empty_cells:
+            return jsonify({"error": "No empty cells remain to hint"}), 409
+
+        row, column = random.choice(empty_cells)
+        value = solution[row][column]
+        hinted_cells[(row, column)] = value
+        state["hints_used"] += 1
+        return jsonify(
+            {
+                "row": row,
+                "column": column,
+                "value": value,
+                "hints_used": state["hints_used"],
+            }
+        )
+
+
+def _get_validated_board(data: object) -> Board | None:
+    """Extract a well-formed board from a JSON object."""
+    if not isinstance(data, dict):
+        return None
+    board = data.get("board")
+    if not is_valid_board(board):
+        return None
+    return board

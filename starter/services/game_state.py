@@ -11,6 +11,8 @@ class GameState(TypedDict):
     puzzle: Optional[Board]
     solution: Optional[Board]
     difficulty: Optional[str]
+    hinted_cells: dict[tuple[int, int], int]
+    hints_used: int
 
 
 def reset_game(state: GameState) -> None:
@@ -18,6 +20,8 @@ def reset_game(state: GameState) -> None:
     state["puzzle"] = None
     state["solution"] = None
     state["difficulty"] = None
+    state["hinted_cells"] = {}
+    state["hints_used"] = 0
 
 
 def set_game(
@@ -30,3 +34,5 @@ def set_game(
     state["puzzle"] = puzzle
     state["solution"] = solution
     state["difficulty"] = difficulty
+    state["hinted_cells"] = {}
+    state["hints_used"] = 0

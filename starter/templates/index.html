@@ -20,7 +20,11 @@
   <div class="controls">
     <button id="new-game">New Game</button>
     <button id="check-solution">Check Solution</button>
-    <span id="message"></span>
+    <button id="hint">Hint</button>
+    <span id="hint-counter">Hints used: <strong id="hints-used">0</strong></span>
+    <span id="message" role="status" aria-live="polite"></span>
+    <span id="validation-message" class="validation-message"
+          role="status" aria-live="polite"></span>
   </div>
   <script src="/static/main.js"></script>
 </body>

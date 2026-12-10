@@ -2,6 +2,7 @@ import pytest
 
 import app as app_module
 import routes.game as game_routes
+import sudoku_logic
 from sudoku.solver import count_solutions
 
 
@@ -13,6 +14,8 @@ def test_index_route_renders_game_page(client):
     assert b"Sudoku Game" in response.data
     assert b'id="difficulty"' in response.data
     assert b'value="medium" selected' in response.data
+    assert b'id="hint"' in response.data
+    assert b'id="hints-used"' in response.data
 
 
 def test_new_route_uses_default_clues_and_stores_game(client):
@@ -127,7 +130,278 @@ def test_check_route_accepts_matching_solution(client):
     assert response.get_json() == {"incorrect": []}
 
 
-def test_check_route_returns_all_incorrect_coordinates(client):
+def test_validate_route_reports_valid_move_and_incomplete_board(client):
+    client.get("/new")
+    puzzle = app_module.CURRENT["puzzle"]
+    solution = app_module.CURRENT["solution"]
+    board = sudoku_logic.deep_copy(puzzle)
+    row, column = next(
+        (row, column)
+        for row in range(9)
+        for column in range(9)
+        if board[row][column] == 0
+    )
+    board[row][column] = solution[row][column]
+
+    response = client.post("/validate", json={"board": board})
+
+    assert response.status_code == 200
+    assert response.get_json() == {
+        "conflicts": [],
+        "valid": True,
+        "complete": False,
+    }
+
+
+def test_validate_route_reports_conflicting_coordinates(client):
+    client.get("/new")
+    puzzle = app_module.CURRENT["puzzle"]
+    board = sudoku_logic.deep_copy(puzzle)
+    row, filled_column, empty_column = next(
+        (row, filled_column, empty_column)
+        for row in range(9)
+        for filled_column in range(9)
+        for empty_column in range(9)
+        if (
+            board[row][filled_column] != 0
+            and board[row][empty_column] == 0
+            and filled_column != empty_column
+        )
+    )
+    board[row][empty_column] = board[row][filled_column]
+
+    response = client.post("/validate", json={"board": board})
+
+    assert response.status_code == 200
+    result = response.get_json()
+    assert result["valid"] is False
+    assert [row, filled_column] in result["conflicts"]
+    assert [row, empty_column] in result["conflicts"]
+    assert result["complete"] is False
+
+
+@pytest.mark.parametrize(
+    "board",
+    [
+        [[0] * 8 for _ in range(9)],
+        [[0] * 9 for _ in range(8)],
+        [[10] + [0] * 8] + [[0] * 9 for _ in range(8)],
+        [[-1] + [0] * 8] + [[0] * 9 for _ in range(8)],
+    ],
+)
+def test_validate_route_rejects_invalid_dimensions_or_values(client, board):
+    client.get("/new")
+
+    response = client.post("/validate", json={"board": board})
+
+    assert response.status_code == 400
+    assert response.get_json()["error"]
+
+
+def test_validate_route_rejects_attempted_prefilled_cell_modification(client):
+    client.get("/new")
+    puzzle = app_module.CURRENT["puzzle"]
+    board = sudoku_logic.deep_copy(puzzle)
+    row, column = next(
+        (row, column)
+        for row in range(9)
+        for column in range(9)
+        if puzzle[row][column] != 0
+    )
+    board[row][column] = board[row][column] % 9 + 1
+
+    response = client.post("/validate", json={"board": board})
+
+    assert response.status_code == 400
+    assert response.get_json() == {"error": "Prefilled cells cannot be changed"}
+
+
+def test_validate_route_detects_completed_board(client):
+    client.get("/new")
+    solution = app_module.CURRENT["solution"]
+
+    response = client.post("/validate", json={"board": solution})
+
+    assert response.status_code == 200
+    assert response.get_json() == {
+        "conflicts": [],
+        "valid": True,
+        "complete": True,
+    }
+
+
+def test_validate_route_does_not_accept_incorrect_completed_board(client):
+    client.get("/new")
+    puzzle = app_module.CURRENT["puzzle"]
+    solution = app_module.CURRENT["solution"]
+    board = sudoku_logic.deep_copy(solution)
+    row, column = next(
+        (row, column)
+        for row in range(9)
+        for column in range(9)
+        if puzzle[row][column] == 0
+    )
+    board[row][column] = board[row][column] % 9 + 1
+
+    response = client.post("/validate", json={"board": board})
+
+    assert response.status_code == 200
+    result = response.get_json()
+    assert result["valid"] is False
+    assert result["complete"] is False
+
+
+def test_validate_route_requires_active_game(client):
+    response = client.post("/validate", json={"board": [[0] * 9 for _ in range(9)]})
+
+    assert response.status_code == 400
+    assert response.get_json() == {"error": "No game in progress"}
+
+
+def test_hint_returns_exactly_one_correct_empty_cell(client):
+    client.get("/new")
+    puzzle = sudoku_logic.deep_copy(app_module.CURRENT["puzzle"])
+    solution = app_module.CURRENT["solution"]
+
+    response = client.post("/hint", json={"board": puzzle})
+
+    assert response.status_code == 200
+    result = response.get_json()
+    assert set(result) == {"row", "column", "value", "hints_used"}
+    row, column = result["row"], result["column"]
+    assert puzzle[row][column] == 0
+    assert result["value"] == solution[row][column]
+    assert result["hints_used"] == 1
+    assert app_module.CURRENT["hinted_cells"] == {
+        (row, column): solution[row][column]
+    }
+
+
+def test_hint_skips_user_entered_cells(client):
+    client.get("/new")
+    puzzle = sudoku_logic.deep_copy(app_module.CURRENT["puzzle"])
+    solution = app_module.CURRENT["solution"]
+    user_cell = next(
+        (row, column)
+        for row in range(9)
+        for column in range(9)
+        if puzzle[row][column] == 0
+    )
+    puzzle[user_cell[0]][user_cell[1]] = solution[user_cell[0]][user_cell[1]]
+
+    response = client.post("/hint", json={"board": puzzle})
+
+    assert response.status_code == 200
+    hinted = response.get_json()
+    assert (hinted["row"], hinted["column"]) != user_cell
+
+
+def test_repeated_hints_select_distinct_cells_and_increment_count(client):
+    client.get("/new")
+    puzzle = sudoku_logic.deep_copy(app_module.CURRENT["puzzle"])
+    first = client.post("/hint", json={"board": puzzle}).get_json()
+    puzzle[first["row"]][first["column"]] = first["value"]
+
+    second_response = client.post("/hint", json={"board": puzzle})
+    second = second_response.get_json()
+
+    assert second_response.status_code == 200
+    assert (second["row"], second["column"]) != (
+        first["row"],
+        first["column"],
+    )
+    assert second["hints_used"] == 2
+    assert app_module.CURRENT["hints_used"] == 2
+
+
+def test_hint_rejects_changes_to_original_clues(client):
+    client.get("/new")
+    puzzle = sudoku_logic.deep_copy(app_module.CURRENT["puzzle"])
+    row, column = next(
+        (row, column)
+        for row in range(9)
+        for column in range(9)
+        if puzzle[row][column] != 0
+    )
+    puzzle[row][column] = puzzle[row][column] % 9 + 1
+
+    response = client.post("/hint", json={"board": puzzle})
+
+    assert response.status_code == 400
+    assert response.get_json() == {"error": "Prefilled cells cannot be changed"}
+
+
+def test_hint_rejects_invalid_board_dimensions_and_values(client):
+    client.get("/new")
+    invalid_boards = [
+        [[0] * 8 for _ in range(9)],
+        [[0] * 9 for _ in range(8)],
+        [[10] + [0] * 8] + [[0] * 9 for _ in range(8)],
+    ]
+
+    for board in invalid_boards:
+        response = client.post("/hint", json={"board": board})
+        assert response.status_code == 400
+
+
+def test_hint_rejects_a_modified_previously_hinted_cell(client):
+    client.get("/new")
+    puzzle = sudoku_logic.deep_copy(app_module.CURRENT["puzzle"])
+    result = client.post("/hint", json={"board": puzzle}).get_json()
+    puzzle[result["row"]][result["column"]] = result["value"] % 9 + 1
+
+    response = client.post("/hint", json={"board": puzzle})
+
+    assert response.status_code == 400
+    assert response.get_json() == {"error": "Hinted cells cannot be changed"}
+
+
+def test_hint_on_completed_board_returns_conflict(client):
+    client.get("/new")
+    solution = app_module.CURRENT["solution"]
+
+    response = client.post("/hint", json={"board": solution})
+
+    assert response.status_code == 409
+    assert response.get_json() == {"error": "Puzzle is already completed"}
+
+
+def test_hint_with_no_empty_cells_returns_conflict(client):
+    client.get("/new")
+    puzzle = sudoku_logic.deep_copy(app_module.CURRENT["puzzle"])
+    solution = app_module.CURRENT["solution"]
+    for row in range(9):
+        for column in range(9):
+            if puzzle[row][column] == 0:
+                puzzle[row][column] = solution[row][column] % 9 + 1
+
+    response = client.post("/hint", json={"board": puzzle})
+
+    assert response.status_code == 409
+    assert response.get_json() == {"error": "No empty cells remain to hint"}
+
+
+def test_hint_requires_active_game(client):
+    response = client.post("/hint", json={"board": [[0] * 9 for _ in range(9)]})
+
+    assert response.status_code == 400
+    assert response.get_json() == {"error": "No game in progress"}
+
+
+def test_hint_state_resets_when_new_puzzle_is_generated(client):
+    client.get("/new")
+    puzzle = sudoku_logic.deep_copy(app_module.CURRENT["puzzle"])
+    response = client.post("/hint", json={"board": puzzle})
+    hinted = response.get_json()
+    puzzle[hinted["row"]][hinted["column"]] = hinted["value"]
+
+    client.get("/new?difficulty=easy")
+
+    assert app_module.CURRENT["hints_used"] == 0
+    assert app_module.CURRENT["hinted_cells"] == {}
+
+
+def test_check_route_does_not_report_empty_cells_as_incorrect(client):
     client.get("/new")
     solution = app_module.CURRENT["solution"]
     board = [[0] * 9 for _ in range(9)]
@@ -135,18 +409,35 @@ def test_check_route_returns_all_incorrect_coordinates(client):
     response = client.post("/check", json={"board": board})
 
     assert response.status_code == 200
-    incorrect = response.get_json()["incorrect"]
-    assert len(incorrect) == sum(
-        board[row][column] != solution[row][column]
+    assert response.get_json()["incorrect"] == []
+
+
+def test_check_route_reports_incorrect_filled_entries(client):
+    client.get("/new")
+    puzzle = sudoku_logic.deep_copy(app_module.CURRENT["puzzle"])
+    solution = app_module.CURRENT["solution"]
+    row, column = next(
+        (row, column)
         for row in range(9)
         for column in range(9)
+        if puzzle[row][column] == 0
     )
-    assert incorrect == [
-        [row, column]
-        for row in range(9)
-        for column in range(9)
-        if board[row][column] != solution[row][column]
-    ]
+    puzzle[row][column] = solution[row][column] % 9 + 1
+
+    response = client.post("/check", json={"board": puzzle})
+
+    assert response.status_code == 200
+    assert response.get_json()["incorrect"] == [[row, column]]
+
+
+def test_incomplete_check_board_does_not_match_completion(client):
+    client.get("/new")
+    puzzle = app_module.CURRENT["puzzle"]
+
+    response = client.post("/validate", json={"board": puzzle})
+
+    assert response.status_code == 200
+    assert response.get_json()["complete"] is False
 
 
 @pytest.mark.parametrize(
@@ -160,8 +451,10 @@ def test_check_route_returns_all_incorrect_coordinates(client):
 def test_check_route_rejects_malformed_board_payloads(client, payload):
     client.get("/new")
 
-    with pytest.raises((TypeError, IndexError)):
-        client.post("/check", json=payload)
+    response = client.post("/check", json=payload)
+
+    assert response.status_code == 400
+    assert response.get_json()["error"]
 
 
 def test_check_route_rejects_missing_json_content_type(client):

@@ -12,6 +12,8 @@ CURRENT: GameState = {
     "puzzle": None,
     "solution": None,
     "difficulty": None,
+    "hinted_cells": {},
+    "hints_used": 0,
 }
 
 register_game_routes(app, CURRENT)
