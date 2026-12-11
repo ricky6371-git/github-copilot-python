@@ -73,6 +73,7 @@ Flask’s signed session cookie holds a random opaque identifier; the puzzle, so
 .
 ├── .github/
 │   └── copilot-instructions.md
+├── instructions.md
 ├── Screenshots/
 ├── starter/
 │   ├── app.py
@@ -208,15 +209,43 @@ CSS custom properties control light and dark colors, including alternating 3×3 
 
 ## 19. GitHub Copilot Development Workflow
 
-Git history records incremental work: establishing the baseline tests, modularizing the legacy Flask app, adding unique-solution generation and difficulty levels, then hints, timer, leaderboard, responsive UI, themes, and a final integration audit. The genuine development captures are in [`Screenshots/`](Screenshots/), including [`copilot_refactoring.png`](Screenshots/copilot_refactoring.png), [`copilot_testing_framework.png`](Screenshots/copilot_testing_framework.png), and [`unique_solution_tests.png`](Screenshots/unique_solution_tests.png).
+Git history records incremental work: establishing the baseline tests, modularizing the legacy Flask app, adding unique-solution generation and difficulty levels, then hints, timer, leaderboard, responsive UI, themes, and a final integration audit. The genuine development captures are in [`Screenshots/`](Screenshots/), including [`copilot_refactoring.png`](Screenshots/copilot_refactoring.png), [`copilot_testing_framework_prompt.png`](Screenshots/copilot_testing_framework_prompt.png), and [`unique_solution_tests.png`](Screenshots/unique_solution_tests.png).
 
-## 20. Critical Evaluation of Copilot Suggestions
+## 20. GitHub Copilot Usage and Evidence
 
-Generated suggestions were checked against the puzzle’s actual invariants and test behavior. A concrete test-design correction is present in `test_validate_route_does_not_accept_incorrect_completed_board`: the test copies the completed solution, but selects the cell to corrupt by checking that the corresponding cell in the **original puzzle** is empty (`puzzle[row][column] == 0`). Selecting a coordinate only from the completed solution could target a randomized prefilled clue, causing the test to exercise clue protection instead of incorrect-completion handling.
+### Project instructions
 
-This correction is visible in the test history for the hint/check milestone (`763b519`). The screenshots document the development workflow, but do not clearly capture this specific evaluation; add a genuine Copilot conversation capture if the submission requires screenshot evidence for this review.
+The project-specific guidance is maintained in both [`instructions.md`](instructions.md) and [`.github/copilot-instructions.md`](.github/copilot-instructions.md). They contain the same project requirements and responsible-use expectations.
 
-## 21. Testing Results
+### Screenshot evidence
+
+Links below point to the screenshots as they currently exist in the repository. The original development captures document earlier feature work; the retrospective captures document later reviews and documentation work. Retrospective captures are not represented as screenshots from the original development sessions.
+
+| Screenshot | Description and context |
+|---|---|
+| [initial_tests.png](Screenshots/initial_tests.png) | Historical terminal capture of the initial test run (26 passed, 1 xfailed, and 97% coverage as shown). This is baseline evidence, not the latest test result. |
+| [copilot_testing_framework_prompt.png](Screenshots/copilot_testing_framework_prompt.png) | Original development capture of the baseline Pytest framework planning and its outcome. |
+| [copilot_uniqueness_prompt.png](Screenshots/copilot_uniqueness_prompt.png) | Original development Copilot capture. Although the filename suggests a uniqueness prompt, the visible exchange appears to describe the Top 10 `localStorage` leaderboard; verify the filename/content association before submission. |
+| [copilot_top10_localstorage_prompt.png](Screenshots/copilot_top10_localstorage_prompt.png) | Original development Copilot capture. The visible response appears to discuss alternating 3×3 subgrid styling, despite the leaderboard-oriented filename; verify the filename/content association before submission. |
+| [copilot_grid_styling_prompt.png](Screenshots/copilot_grid_styling_prompt.png) | Retrospective Copilot review capture about Sudoku generation and uniqueness. It is not presented as original feature-development evidence, despite the filename. |
+| [copilot_rejected_suggestion.png](Screenshots/copilot_rejected_suggestion.png) | Retrospective implementation-review capture. The visible exchange presents review suggestions; it does not by itself show a specific suggestion being rejected or adjusted. |
+| [copilot_instructions_usage.png](Screenshots/copilot_instructions_usage.png) | Retrospective capture of the Copilot-instructions documentation update; it was not captured during the original application development. |
+
+### Responsible Copilot usage
+
+- Inspect the relevant implementation and project requirements before considering a suggestion.
+- Independently evaluate suggestions against Sudoku invariants, existing behavior, maintainability, and the Udacity rubric; do not accept generated code without review.
+- Preserve the baseline and add focused regression tests for changed behavior. Run the relevant Pytest/pytest-cov and Node.js built-in test suites, and report only results that were actually verified.
+- Preserve Python 3.8 compatibility as well as Python 3.11 compatibility. Use compatible `typing` annotations; avoid Python 3.9-only runtime generic aliases and Python 3.10-only union syntax.
+- Reject or adjust suggestions that weaken requirements, tests, validation, compatibility, or maintainability, and document the reason. Do not fabricate prompts, responses, test results, or evidence; preserve the distinction between historical development captures and retrospective reviews.
+
+## 21. Critical Evaluation of Copilot Suggestions
+
+The test `test_validate_route_does_not_accept_incorrect_completed_board` selects a cell that is empty in the **original puzzle** before corrupting the completed solution. This avoids accidentally changing a randomized prefilled clue and testing clue protection instead of incorrect-completion handling. The correction is recorded in the test history for the hint/check milestone (`763b519`).
+
+The screenshot table identifies retrospective review captures separately. It does not claim that they document the original conversation behind the earlier test change.
+
+## 22. Testing Results
 
 Latest verified compatibility results:
 
@@ -231,16 +260,20 @@ Latest verified compatibility results:
 
 Existing evidence captures include [`initial_tests.png`](Screenshots/initial_tests.png), [`difficulty_tests.png`](Screenshots/difficulty_tests.png), [`hint_check_tests.png`](Screenshots/hint_check_tests.png), [`timer_tests.png`](Screenshots/timer_tests.png), [`leaderboard_tests.png`](Screenshots/leaderboard_tests.png), [`dark_mode_tests.png`](Screenshots/dark_mode_tests.png), and [`ui_regression_tests.png`](Screenshots/ui_regression_tests.png). These screenshots are historical captures; the current automated results above are from the latest test run.
 
-## 22. Udacity Rubric Compliance
+## 23. Udacity Rubric Compliance
 
 The current implementation and automated tests cover modular Flask structure, valid uniquely solvable puzzles, three difficulty clue counts, clue and hint locking, real-time validation, hints, checking, completion, timer, localStorage leaderboard, themes, responsive layout, and accessibility labels.
 
-The repository includes baseline, refactoring, uniqueness, difficulty, hint/check, timer, leaderboard, subgrid, and theme evidence. **A clear screenshot of critically evaluating or correcting a Copilot suggestion is still missing**, so the evidence set may need that genuine capture before resubmission.
+The repository includes baseline, refactoring, uniqueness, difficulty, hint/check, timer, leaderboard, subgrid, and theme evidence. The retrospective review capture listed above shows review suggestions, but does not show a specific user decision to accept, reject, or adjust one; do not treat it as proof of that decision.
 
-## 23. Known Limitations
+## 24. Known Limitations
 
 - Game state is in-process memory: it expires after 24 hours, is lost on restart, and is not shared across multiple worker processes. Multi-worker deployment requires a shared server-side store.
 - Without `FLASK_SECRET_KEY`, the signing key changes at process startup, invalidating prior session cookies.
 - Leaderboard and theme preferences are browser-local and can be cleared by the user or browser.
 - JavaScript unit tests cover the timer, leaderboard, and theme modules. Main game-flow integration is verified through the Flask suite and browser checks, not a dedicated automated DOM test suite.
 - Difficulty is defined by clue count; no human difficulty-rating solver is implemented.
+
+## 25. Submission Structure
+
+Submit the entire repository root, not only the `starter/` application folder. The submission must include [`instructions.md`](instructions.md), [`.github/`](.github/), [`Screenshots/`](Screenshots/), and [`starter/`](starter/), along with the root [`README.md`](README.md) and other repository files. These root-level instructions and evidence are part of the project documentation and should remain alongside the application.
