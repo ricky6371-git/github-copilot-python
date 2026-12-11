@@ -1,6 +1,7 @@
 """Backtracking Sudoku solving operations."""
 
 import random
+from typing import List, Optional, Tuple
 
 from sudoku.board import Board, EMPTY, SIZE, deep_copy
 from sudoku.validator import is_safe, is_valid_board, is_valid_partial_board
@@ -23,8 +24,8 @@ def count_solutions(board: Board, limit: int = 2) -> int:
         return 0
 
     def search() -> int:
-        best_position: tuple[int, int] | None = None
-        best_candidates: list[int] | None = None
+        best_position: Optional[Tuple[int, int]] = None
+        best_candidates: Optional[List[int]] = None
 
         for row in range(SIZE):
             for column in range(SIZE):

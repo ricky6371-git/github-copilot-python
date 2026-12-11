@@ -2,7 +2,9 @@
 
 from threading import Lock
 from time import monotonic
-from typing import Optional, TypedDict
+from typing import Dict, Optional, Tuple
+
+from typing_extensions import TypedDict
 
 from sudoku.board import Board
 
@@ -15,7 +17,7 @@ class GameState(TypedDict):
     puzzle: Optional[Board]
     solution: Optional[Board]
     difficulty: Optional[str]
-    hinted_cells: dict[tuple[int, int], int]
+    hinted_cells: Dict[Tuple[int, int], int]
     hints_used: int
 
 
@@ -35,8 +37,8 @@ class GameStateStore:
 
     def __init__(self, ttl_seconds: int = GAME_STATE_TTL_SECONDS) -> None:
         self._ttl_seconds = ttl_seconds
-        self._states: dict[str, GameState] = {}
-        self._last_access: dict[str, float] = {}
+        self._states: Dict[str, GameState] = {}
+        self._last_access: Dict[str, float] = {}
         self._lock = Lock()
 
     def get(self, session_id: str) -> GameState:
@@ -80,7 +82,7 @@ def set_game(
     state: GameState,
     puzzle: Board,
     solution: Board,
-    difficulty: str | None = None,
+    difficulty: Optional[str] = None,
 ) -> None:
     """Store the active puzzle, solution, and optional difficulty."""
     state["puzzle"] = puzzle

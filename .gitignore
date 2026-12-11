@@ -4,6 +4,7 @@ Thumbs.db
 
 # Ignore Python virtual environment
 .venv/
+.venv38/
 
 # Virtual environments
 .venv/

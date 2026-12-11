@@ -31,12 +31,26 @@ Screenshots are genuine project captures stored in [`Screenshots/`](Screenshots/
 
 ## 5. Technology Stack
 
-- Python 3.11+, Flask, Pytest, and pytest-cov.
+- Python 3.8+ (verified minimum), Flask, Pytest, and pytest-cov.
 - HTML, CSS, and vanilla JavaScript; Node.js built-in test runner.
 - `uv` for Python virtual environment and dependency management.
 - Browser `localStorage` for leaderboard and theme preferences.
 
 The Python dependencies are listed in [`starter/requirements.txt`](starter/requirements.txt). The repository has no `pyproject.toml`, `uv.lock`, or `package.json`; install Python packages from `requirements.txt`, and no npm installation is required.
+
+### Python compatibility and evaluator feedback
+
+The Udacity evaluator reported `TypeError: 'type' object is not subscriptable`
+at `Board = list[list[int]]` in `starter/sudoku/board.py`. Built-in collection
+generics for annotations were introduced in Python 3.9 (PEP 585), and this
+type-alias assignment is evaluated when the module loads, so Python 3.8 raises
+that error. The board alias now uses `typing.List[List[int]]`; other built-in
+generic annotations and Python 3.10 union expressions use compatible
+`typing` forms such as `Dict`, `Tuple`, `Optional`, and `Set`. `TypeGuard` and
+`TypedDict` are imported from `typing_extensions` for cross-version support.
+
+The application and its Python regression suite were verified on Python 3.8.20
+and Python 3.11.5.
 
 ## 6. Project Architecture
 
@@ -95,12 +109,12 @@ Flask’s signed session cookie holds a random opaque identifier; the puzzle, so
 
 ## 8. Installation and Environment Setup
 
-In Windows PowerShell, install `uv` if needed (for example, with `winget install --id astral-sh.uv -e`), then run these commands from the repository’s `starter` directory:
+In Windows PowerShell, install `uv` if needed (for example, with `winget install --id astral-sh.uv -e`), then run these commands from the repository root:
 
 ```powershell
-Set-Location C:\path\to\github-copilot-python\starter
-uv venv --python 3.11 .venv
-uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+Set-Location C:\path\to\github-copilot-python
+uv venv --python 3.8.20 .venv38
+uv pip install --python .venv38\Scripts\python.exe -r starter\requirements.txt
 ```
 
 Activation is not required. To use a persistent Flask session-signing key, set it in the current PowerShell session before starting the app:
@@ -111,21 +125,24 @@ $env:FLASK_SECRET_KEY = "<your-private-random-value>"
 
 ## 9. Running the Application
 
-From `starter`:
+From the repository root:
 
 ```powershell
-.venv\Scripts\python.exe app.py
+.\.venv38\Scripts\python.exe starter\app.py
 ```
 
 Open <http://127.0.0.1:5000>. This runs Flask’s built-in development server.
 
 ## 10. Running Python Unit Tests
 
-Run from `starter`:
+Run from the repository root:
 
 ```powershell
-.venv\Scripts\pytest.exe -v
+.\.venv38\Scripts\python.exe -m pytest -v starter\tests
 ```
+
+The requirements constrain Flask, Pytest, and pytest-cov to releases
+installable on Python 3.8.
 
 The tests cover board validation, generation and uniqueness, difficulty counts, hints, route behavior, and session isolation.
 
@@ -143,10 +160,10 @@ These use Node’s built-in test runner; there are no JavaScript package depende
 
 ## 12. Code Coverage
 
-Generate the terminal coverage report from `starter`:
+Generate the terminal coverage report from the repository root:
 
 ```powershell
-.venv\Scripts\pytest.exe -v --cov=. --cov-report=term-missing
+.\.venv38\Scripts\python.exe -m pytest -v --cov=starter --cov-report=term-missing starter\tests
 ```
 
 ## 13. Sudoku Generation and Unique Solution Algorithm
@@ -201,11 +218,14 @@ This correction is visible in the test history for the hint/check milestone (`76
 
 ## 21. Testing Results
 
-Latest verified automated results on Python 3.11.5 and Node.js 22.18.0:
+Latest verified compatibility results:
 
-- Pytest: **84 passed**.
+- Python 3.8.20 with Flask 3.0.3, Pytest 8.3.5, and pytest-cov 5.0.0: all application modules imported and **84 Pytest tests passed**.
+- Python 3.11.5: all application modules imported and **84 Pytest tests passed**.
+- Running `python app.py` on Python 3.8.20 returned HTTP 200 for `/`; `/new`, `/validate`, `/check`, and `/hint` returned their expected responses.
+- Python 3.7 grammar validation passed for all 14 tracked Python modules and tests, but a Python 3.7 runtime was unavailable for execution; Python 3.7 compatibility is not claimed.
 - Python statement coverage: **97% overall**.
-- JavaScript: **24 tests passed** across timer, leaderboard, and theme suites.
+- Node.js 22.18.0: **24 JavaScript tests passed** across timer, leaderboard, and theme suites.
 - JavaScript syntax checks passed for all four frontend modules.
 - A separate randomized generation check verified 10 puzzles per difficulty (30 total) with exact clue counts and one solution each.
 

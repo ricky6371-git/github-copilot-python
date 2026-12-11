@@ -6,7 +6,7 @@ Refactor the existing legacy Flask Sudoku application into a modern, modular, re
 
 ## Technology Stack
 
-- Python 3.11+
+- Python 3.8+
 - Flask
 - HTML, CSS and vanilla JavaScript
 - Pytest

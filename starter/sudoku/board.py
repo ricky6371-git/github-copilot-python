@@ -1,11 +1,12 @@
 """Basic 9x9 Sudoku board types and operations."""
 
 import copy
+from typing import List
 
 SIZE = 9
 EMPTY = 0
 
-Board = list[list[int]]
+Board = List[List[int]]
 
 
 def deep_copy(board: Board) -> Board:

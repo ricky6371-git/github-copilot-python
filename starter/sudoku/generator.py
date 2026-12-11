@@ -1,6 +1,7 @@
 """Sudoku puzzle generation operations."""
 
 import random
+from typing import Tuple
 
 from sudoku.board import Board, EMPTY, SIZE, create_empty_board, deep_copy
 from sudoku.solver import count_solutions, fill_board
@@ -65,7 +66,7 @@ def remove_cells(board: Board, clues: int) -> None:
         board[row][:] = working_board[row]
 
 
-def generate_puzzle(clues: int = 35) -> tuple[Board, Board]:
+def generate_puzzle(clues: int = 35) -> Tuple[Board, Board]:
     """Generate a uniquely solvable puzzle and its completed solution."""
     if (
         not isinstance(clues, int)
@@ -98,7 +99,7 @@ def generate_puzzle(clues: int = 35) -> tuple[Board, Board]:
 
 def generate_puzzle_for_difficulty(
     difficulty: str,
-) -> tuple[Board, Board]:
+) -> Tuple[Board, Board]:
     """Generate a uniquely solvable puzzle for a named difficulty."""
     if not isinstance(difficulty, str):
         raise ValueError("difficulty must be a string")

@@ -1,6 +1,8 @@
 """Validation operations for Sudoku boards and candidate placements."""
 
-from typing import TypeGuard
+from typing import Dict, List, Set, Tuple
+
+from typing_extensions import TypeGuard
 
 from sudoku.board import Board, EMPTY, SIZE
 
@@ -53,12 +55,12 @@ def is_valid_subgrid(board: Board, row: int, column: int) -> bool:
     )
 
 
-def find_conflicting_positions(board: Board) -> list[list[int]]:
+def find_conflicting_positions(board: Board) -> List[List[int]]:
     """Return every coordinate participating in a row, column, or box conflict."""
     if not is_valid_board(board):
         raise ValueError("board must be a 9x9 grid containing values from 0 to 9")
 
-    conflicts: set[tuple[int, int]] = set()
+    conflicts: Set[Tuple[int, int]] = set()
     for row in range(SIZE):
         conflicts.update(
             _duplicate_positions(
@@ -106,7 +108,7 @@ def preserves_clues(puzzle: Board, board: Board) -> bool:
 
 
 def preserves_hinted_cells(
-    hinted_cells: dict[tuple[int, int], int],
+    hinted_cells: Dict[Tuple[int, int], int],
     board: Board,
 ) -> bool:
     """Return whether each hinted cell still contains its assigned value."""
@@ -157,12 +159,12 @@ def is_complete_solution(board: Board) -> bool:
 def find_incorrect_positions(
     board: Board,
     solution: Board,
-) -> list[list[int]]:
+) -> List[List[int]]:
     """Return row and column coordinates that differ from the solution."""
     if not is_valid_board(board) or not is_valid_board(solution):
         raise ValueError("board and solution must be valid 9x9 grids")
 
-    incorrect: list[list[int]] = []
+    incorrect: List[List[int]] = []
     for row in range(SIZE):
         for column in range(SIZE):
             if board[row][column] != solution[row][column]:
@@ -170,16 +172,16 @@ def find_incorrect_positions(
     return incorrect
 
 
-def _has_no_duplicates(values: list[int]) -> bool:
+def _has_no_duplicates(values: List[int]) -> bool:
     non_empty_values = [value for value in values if value != EMPTY]
     return len(non_empty_values) == len(set(non_empty_values))
 
 
 def _duplicate_positions(
     board: Board,
-    positions: list[tuple[int, int]],
-) -> set[tuple[int, int]]:
-    positions_by_value: dict[int, list[tuple[int, int]]] = {}
+    positions: List[Tuple[int, int]],
+) -> Set[Tuple[int, int]]:
+    positions_by_value: Dict[int, List[Tuple[int, int]]] = {}
     for row, column in positions:
         value = board[row][column]
         if value != EMPTY:

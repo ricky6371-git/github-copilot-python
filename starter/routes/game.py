@@ -2,6 +2,7 @@
 
 import random
 import secrets
+from typing import Optional
 
 from flask import Flask, jsonify, render_template, request, session
 
@@ -184,7 +185,7 @@ def register_game_routes(app: Flask, state_store: GameStateStore) -> None:
         )
 
 
-def _get_validated_board(data: object) -> Board | None:
+def _get_validated_board(data: object) -> Optional[Board]:
     """Extract a well-formed board from a JSON object."""
     if not isinstance(data, dict):
         return None
